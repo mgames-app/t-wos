@@ -800,6 +800,50 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     return o;
   }
 
+  const MODS = new WeakMap();
+  // same fight as the loop in battle(), written on plain numbers: the calculators run it hundreds of thousands of times
+  function fastBattle(A, B, na, nb, NA, NB, MIN0, mAB, mBA, maxRounds) {
+    const side = (X, m) => ({
+      ramp: TYPES.some((g) => X.s[g].rdmg),
+      m: TYPES.map((g) => TYPES.map((t) => m[g][t])),
+      b: TYPES.map((g) => 1 + X.s[g].dmgBase / 100), db: TYPES.map((g) => X.s[g].dmgBase), rd: TYPES.map((g) => X.s[g].rdmg),
+      am: TYPES.map((g) => X.s[g].ambush),
+    });
+    const sa = side(A, mAB); const sb = side(B, mBA);
+    let a0 = na.inf; let a1 = na.lan; let a2 = na.mar;
+    let b0 = nb.inf; let b1 = nb.lan; let b2 = nb.mar;
+    const L = [0, 0, 0];
+    const hit = (S, x0, x1, x2, y0, y1, y2, d) => {
+      L[0] = 0; L[1] = 0; L[2] = 0;
+      const target = y0 > 0 ? 0 : (y1 > 0 ? 1 : (y2 > 0 ? 2 : -1));
+      if (target < 0) return;
+      const q = Math.sqrt(Math.sqrt(MIN0 * (x0 + x1 + x2)));
+      for (let g = 0; g < 3; g++) {
+        const xn = g === 0 ? x0 : (g === 1 ? x1 : x2);
+        if (xn <= 0) continue;
+        const eff = Math.sqrt(xn) * q;
+        const f = S.ramp ? (1 + (S.db[g] + S.rd[g] * d) / 100) / S.b[g] : 1;
+        if (S.am[g] && target === 0 && y2 > 0) {
+          L[0] += eff * (S.m[g][0] * f) * 0.8;
+          L[2] += eff * (S.m[g][2] * f) * 0.2;
+        } else L[target] += eff * (S.m[g][target] * f);
+      }
+    };
+    let rounds = 0;
+    for (; rounds < maxRounds; rounds++) {
+      if (a0 + a1 + a2 <= 0.5 || b0 + b1 + b2 <= 0.5) break;
+      const d = rounds < RAMP_N ? Math.pow(RAMP_K, rounds) : 0;
+      hit(sa, a0, a1, a2, b0, b1, b2, d);
+      const l0 = L[0]; const l1 = L[1]; const l2 = L[2];
+      hit(sb, b0, b1, b2, a0, a1, a2, d);
+      a0 = Math.max(0, a0 - L[0]); a1 = Math.max(0, a1 - L[1]); a2 = Math.max(0, a2 - L[2]);
+      b0 = Math.max(0, b0 - l0); b1 = Math.max(0, b1 - l1); b2 = Math.max(0, b2 - l2);
+    }
+    const fa = NA ? (a0 + a1 + a2) / NA : 0;
+    const fb = NB ? (b0 + b1 + b2) / NB : 0;
+    return { win: fa > fb, remA: fa, remB: fb, score: fa - fb, rounds, leftA: { inf: a0, lan: a1, mar: a2 }, leftB: { inf: b0, lan: b1, mar: b2 } };
+  }
+
   function battle(A, B, maxRounds) {
     maxRounds = maxRounds || 120;
     const na = Object.assign({}, A.n);
@@ -824,8 +868,17 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       });
       return m;
     };
-    const mAB = mods(A, B);
-    const mBA = mods(B, A);
+    // the multipliers depend only on the two sides' stats, not on the troop numbers: computed once per pair of sides
+    const modsOf = (X, Y) => {
+      let c = MODS.get(X.s);
+      if (!c) { c = new WeakMap(); MODS.set(X.s, c); }
+      let m = c.get(Y.s);
+      if (!m) { m = mods(X, Y); c.set(Y.s, m); }
+      return m;
+    };
+    const mAB = modsOf(A, B);
+    const mBA = modsOf(B, A);
+    if (!SPREAD) return fastBattle(A, B, na, nb, NA, NB, MIN0, mAB, mBA, maxRounds);
     const hit = (Xs, xn, yn, m) => {
       const loss = { inf: 0, lan: 0, mar: 0 };
       TYPES.forEach((g) => {
@@ -1068,41 +1121,50 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
   // are different multipliers, so 2 + 2 beats 4 of one kind (whiteoutsurvival.wiki Bear guide). Norah (damage
   // +15% and damage taken -15% for infantry and marksmen) fits formations with few lancers. Lethality joiners
   // (Blanchette, Hervor, Hank, Bertha) are a third multiplier from Gen 10.
-  // Defense: Patrick (Health +25%) first, Sergey (damage taken -20%) second (Bahiti / Lumak Bokan are the same
-  // effect); Norah again for infantry + marksmen garrisons. Guides say "do not send other heroes" to a garrison:
-  // offensive joiners are kept out of the defense sets even where the model would like them. Never more than 2 equal
-  // joiners in defense (project owner, Dec 2026): 3-4 Patrick are not suggested, whatever the model says.
+  // Defense: Patrick (Health +25%), Sergey (damage taken -20%; Bahiti / Lumak Bokan are the same effect) and Norah;
+  // the mixed sets of the attack compete too, see MIXED_GARRISON.
+  // damage and attack joiners in a garrison too: the best sets in our simulations (12 profiles, 3 versions of the
+  // model), against the guides and not verified with reports yet. false = only defensive heroes again
+  let MIXED_GARRISON = true;
   const DMG_J = ['Jessie', 'Jasser', 'Jeronimo'];
   const RED_J = ['Sergey', 'Bahiti', 'Lumak Bokan'];
   const LETH_J = ['Blanchette', 'Hervor', 'Hank', 'Bertha'];
-  const ATK_J = ['Seo-yoon', 'Bradley', 'Magnus', 'Rufus', 'Viveca'];
   function availableJ(list, gen) { return list.filter((n) => { const h = hero(n); return h && (h.r !== 'L' || h.g <= gen); }); }
-  // anySet = the typical enemy keeps the 3-4 equal sets, so the attack is still prepared for the toughest garrison
+  // One rule for attack and defense: never more than 2 joiners with the same single effect. Equal effects add up,
+  // different ones multiply (controlled tests of 4 Nov: 2 Jessie + 2 Seo-yoon did 8% more than 4 Jessie). Norah is the
+  // exception: her skill has two effects (damage dealt and taken), Tonton suggests 3 of her at Gen 9, so the
+  // calculation decides.
+  // anySet = the typical enemy, who brings whatever players bring (3-4 equal joiners too): the advice for you never
+  // changes the enemy you are measured against
   function communityJoinerSets(mode, gen, anySet) {
     const lethJ = availableJ(LETH_J, gen);
     if (mode === 'attack') {
       const sets = [
-        { k: 'dmg4', j: ['D', 'D', 'D', 'D'] },
         { k: 'dmg2atk2', j: ['D', 'D', 'Seo-yoon', 'Seo-yoon'] },
-        { k: 'dmg3atk1', j: ['D', 'D', 'D', 'Seo-yoon'] },
         { k: 'dmg2atk1norah', j: ['D', 'D', 'Seo-yoon', 'Norah'] },
         { k: 'dmg2norah2', j: ['D', 'D', 'Norah', 'Norah'] },
+        // mixed set seen in community advice: Norah + Patrick with Jessie + Seo-yoon (attack that must also survive)
+        { k: 'mixNorahPatrick', j: ['D', 'Seo-yoon', 'Norah', 'Patrick'] },
         { k: 'norah3dmg1', j: ['Norah', 'Norah', 'Norah', 'D'] },
       ];
-      // mixed set seen in community advice: Norah + Patrick with Jessie + Seo-yoon (attack that must also survive)
-      sets.push({ k: 'mixNorahPatrick', j: ['D', 'Seo-yoon', 'Norah', 'Patrick'] });
+      if (anySet) sets.push({ k: 'dmg4', j: ['D', 'D', 'D', 'D'] }, { k: 'dmg3atk1', j: ['D', 'D', 'D', 'Seo-yoon'] });
+      else sets.push({ k: 'norah3hp1', j: ['Norah', 'Norah', 'Norah', 'Patrick'] }, { k: 'dmg1atk2norah', j: ['D', 'Seo-yoon', 'Seo-yoon', 'Norah'] }, { k: 'atk2norahhp', j: ['Seo-yoon', 'Seo-yoon', 'Norah', 'Patrick'] });
       if (lethJ.length) sets.push({ k: 'dmg2atk1leth1', j: ['D', 'D', 'Seo-yoon', lethJ[lethJ.length - 1]] });
+      if (lethJ.length && !anySet) sets.push({ k: 'mixLeth', j: ['D', 'Seo-yoon', 'Norah', lethJ[lethJ.length - 1]] });
       return sets;
     }
     return [
       { k: 'hp2red2', j: ['Patrick', 'Patrick', 'R', 'R'] },
       { k: 'hp2red1norah', j: ['Patrick', 'Patrick', 'R', 'Norah'] },
       { k: 'hp1red1norah2', j: ['Patrick', 'R', 'Norah', 'Norah'] },
-    ].concat(!anySet ? [] : [
+      { k: 'norah3hp1', j: ['Norah', 'Norah', 'Norah', 'Patrick'] },
+    ].concat(anySet ? [
       { k: 'hp4', j: ['Patrick', 'Patrick', 'Patrick', 'Patrick'] },
       { k: 'hp3red1', j: ['Patrick', 'Patrick', 'Patrick', 'R'] },
-      { k: 'norah3hp1', j: ['Norah', 'Norah', 'Norah', 'Patrick'] },
-    ]);
+    ] : MIXED_GARRISON ? [
+      { k: 'mixNorahPatrick', j: ['D', 'Seo-yoon', 'Norah', 'Patrick'] },
+      { k: 'atk2norahhp', j: ['Seo-yoon', 'Seo-yoon', 'Norah', 'Patrick'] },
+    ] : []);
   }
   // display names: equivalent joiners spread over the heroes players actually have (Jessie, Jasser, Jeronimo…)
   function namedJoiners(j) {
@@ -1114,9 +1176,9 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const sets = communityJoinerSets(mode, gen, anySet).map((st) => ({ st, sc: evalFn(simJoiners(st.j)) })).sort((a, b) => b.sc - a.sc);
     const top = sets[0];
     const chosen = namedJoiners(top.st.j);
-    const alts = mode === 'attack'
-      ? ['Jasser', 'Jeronimo', 'Seo-yoon', 'Norah'].concat(availableJ(ATK_J.slice(1), gen)).filter((n) => chosen.indexOf(n) < 0).slice(0, 2)
-      : ['Sergey', 'Bahiti', 'Lumak Bokan', 'Norah'].filter((n) => chosen.indexOf(n) < 0).slice(0, 2);
+    // substitutes with the nearest effect: damage for damage or attack, reduced damage for reduced damage
+    const offensive = mode === 'attack' || chosen.some((n) => DMG_J.indexOf(n) >= 0 || n === 'Seo-yoon');
+    const alts = (offensive ? DMG_J.concat(['Seo-yoon', 'Norah']) : RED_J.concat(['Norah'])).filter((n) => chosen.indexOf(n) < 0).slice(0, 2);
     return { chosen, alts, score: top.sc, set: top.st.k, community: true };
   }
 
@@ -1179,8 +1241,15 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const given = !!(opts.enemy && opts.enemy.heroes && opts.enemy.heroes.some((h) => h && h.n));
     const enemyTotal = mode === 'attack' && !given ? total * (kind === 'rally' ? GARRISON_FACTOR : 2) : total;
     const enemy = enemySide(account, opts.enemy, mode === 'attack' ? (kind === 'solo' ? 'soloDef' : 'def') : (kind === 'solo' ? 'solo' : 'rally'), enemyTotal, enemyRatio, kind);
+    // same heroes and joiners at another ratio = same stats, only the troop numbers change
+    const built = new WeakMap();
     const run = (units, ratio, joiners) => {
-      const me = buildSide({ account, units, joiners, ratio, total, side });
+      let c = built.get(units);
+      if (!c) { c = {}; built.set(units, c); }
+      const jk = joiners.join();
+      const base = c[jk] || (c[jk] = buildSide({ account, units, joiners, ratio, total, side }));
+      const me = Object.assign({}, base, { n: {} });
+      TYPES.forEach((t) => { me.n[t] = Math.max(0, (total || 0) * (num(ratio[t], 0) / 100)); });
       if (mode !== 'attack') return invert(battle(enemy, me));
       const r = battle(me, enemy);
       r.score = (1 - r.remB) + 0.01 * r.remA; // max damage; own survival only breaks ties
@@ -1188,7 +1257,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     };
     const baseRatio = mode === 'attack' ? { inf: 50, lan: 20, mar: 30 } : { inf: 60, lan: 20, mar: 20 };
     const setKey = opts.gearSet || 'A';
-    // pre-rank each troop type's heroes by simulation (hero swapped into a reference lineup), keep the 8 best
+    // pre-rank each troop type's heroes by simulation (hero swapped into a reference lineup), best first
     const lists = TYPES.map((t) => rosterUnits(account, t).filter((u) => u.h.sk.length));
     const refU = {};
     TYPES.forEach((t, i) => { refU[t] = lists[i].slice().sort((a, b) => unitStrength(b) - unitStrength(a))[0] || null; });
@@ -1196,7 +1265,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       if (!lists[i].length) return [null];
       const sc = lists[i].map((u) => { const c = Object.assign({}, refU, { [t]: u }); return { u, v: run(gearUnits(c, account, setKey), baseRatio, []).score }; });
       sc.sort((a, b) => b.v - a.v);
-      return sc.slice(0, 8).map((x) => x.u);
+      return sc.map((x) => x.u);
     });
     const combosSim = [];
     ranked[0].forEach((a) => ranked[1].forEach((b) => ranked[2].forEach((c) => combosSim.push({ inf: a, lan: b, mar: c }))));
@@ -1264,8 +1333,10 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         fineAll.push(fb);
         if (!tb || fb.sc > tb.sc) tb = fb;
       });
-      const jn = pickCommunityJoiners((list) => run(tb.x.units, tb.r, list).score, mode, gen, opts.anySet);
-      best = { x: tb.x, r: tb.r, res: run(tb.x.units, tb.r, []), joiners: jn, total: jn.score };
+      // every finalist gets its own best joiners before the winner is named: the second choice is judged the same way
+      fineAll.forEach((f) => { f.jn = pickCommunityJoiners((list) => run(f.x.units, f.r, list).score, mode, gen, opts.anySet); });
+      tb = fineAll.reduce((a, f) => (!a || f.jn.score > a.jn.score ? f : a), null);
+      best = { x: tb.x, r: tb.r, res: run(tb.x.units, tb.r, []), joiners: tb.jn, total: tb.jn.score };
     }
     if (!best) finalists.forEach((x) => {
       let fb = null;
@@ -1308,12 +1379,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         best = { x: top.x, r: fr, res: run(top.x.units, fr, []), joiners: jn, total: jn.score };
       }
     }
-    // second best ratio for the same heroes, at least 10 points away
-    const others = grid.filter((r) => Math.abs(r.inf - best.r.inf) + Math.abs(r.mar - best.r.mar) >= 10)
-      .map((r) => ({ r, res: run(best.x.units, r, []) })).sort((a, b) => b.res.score - a.res.score);
-    const second = others[0];
-    const joiners = best.joiners || null;
-    const jl = joiners ? joiners.chosen : [];
+    let joiners = best.joiners || null;
+    let jl = joiners ? joiners.chosen : [];
     // try swapping one hero at a time (same joiners); a hero that needs a different ratio (e.g. Sonya with
     // more lancers) gets its own ratio before judging
     const trySwaps = (baseC, ref) => {
@@ -1321,7 +1388,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       TYPES.forEach((t) => {
         const cur = baseC[t] && baseC[t].h ? baseC[t].h.n : '';
         rosterUnits(account, t).filter((u) => u.h.sk.length && u.h.n !== cur)
-          .sort((x, y) => unitStrength(y) - unitStrength(x)).slice(0, 6).forEach((u) => {
+          .forEach((u) => {
             const c = Object.assign({}, baseC); c[t] = u;
             const units = gearUnits(c, account, setKey);
             let sc = run(units, best.r, jl).score;
@@ -1332,25 +1399,28 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       });
       return out;
     };
-    // "similar" = within 3% of the score: below the model's error (≈2.7 points on the self-tests)
-    const similar = (ref, sc) => ref !== 0 && (ref - sc) / Math.abs(ref) <= 0.03;
-    // tie-break: between similar heroes prefer the most recent generation (what strong players actually build);
-    // opts.strict turns it off: the hero plan must compare real values, or a weaker new hero would look needed
-    // (and skips the close alternatives and the runner-up, which the plan does not use)
-    const genOf = (u) => (u && u.h && u.h.g) || 0;
-    let curC = Object.assign({}, best.x.c);
-    let curUnits = best.x.units;
-    let curR = best.r;
-    let ref0 = run(curUnits, curR, jl).score;
-    for (let pass = 0; pass < (opts.strict ? 0 : 3); pass++) {
-      // among the candidates similar to the current lineup (and at most 5% below the best one) take the most recent generation
-      const refNow = run(curUnits, curR, jl).score;
-      const pick = trySwaps(curC, refNow).filter((a) => similar(refNow, a.sc) && (ref0 - a.sc) / Math.abs(ref0) <= 0.05 && genOf(a.u) > genOf(curC[a.t]))
-        .sort((x, y) => genOf(y.u) - genOf(x.u) || y.sc - x.sc)[0];
-      if (!pick) break;
-      curC = pick.c; curUnits = pick.units; curR = pick.r;
+    // no swap of one hero may beat the suggestion: while one does, take it, with its own ratio and joiners. Heroes are
+    // compared only on what they do: a newer generation wins when it does better, not because it is newer
+    for (let pass = 0; pass < 4; pass++) {
+      const ref0 = run(best.x.units, best.r, jl).score;
+      let top = null;
+      trySwaps(best.x.c, ref0).sort((a, b) => b.sc - a.sc).slice(0, 3).forEach((a) => {
+        const near = grid.filter((r) => Math.abs(r.inf - a.r.inf) <= 10 && Math.abs(r.lan - a.r.lan) <= 10);
+        (pool && !opts.joiners ? communityJoinerSets(mode, gen, opts.anySet).map((st) => simJoiners(st.j)) : [jl]).forEach((list) => near.forEach((r) => {
+          const sc = run(a.units, r, list).score;
+          if (!top || sc > top.sc) top = { a, r, sc };
+        }));
+      });
+      if (!top || top.sc <= ref0 + 1e-9) break;
+      best.x = { c: top.a.c, units: top.a.units }; best.r = top.r;
+      if (pool && !opts.joiners) { joiners = pickCommunityJoiners((list) => run(best.x.units, best.r, list).score, mode, gen, opts.anySet); jl = joiners.chosen; }
     }
-    if (curUnits !== best.x.units) { best.x = Object.assign({}, best.x, { c: curC, units: curUnits }); best.r = curR; }
+    // last word on the ratio: the whole grid, the best one can be far from where the search started
+    { let sc0 = run(best.x.units, best.r, jl).score; grid.forEach((r) => { const v = run(best.x.units, r, jl).score; if (v > sc0 + 1e-9) { sc0 = v; best.r = r; } }); }
+    // second best ratio for the same heroes, at least 10 points away
+    const others = grid.filter((r) => Math.abs(r.inf - best.r.inf) + Math.abs(r.mar - best.r.mar) >= 10)
+      .map((r) => ({ r, res: run(best.x.units, r, jl) })).sort((a, b) => b.res.score - a.res.score);
+    const second = others[0];
     const final = run(best.x.units, best.r, jl);
     const meFinal = buildSide({ account, units: best.x.units, joiners: jl, ratio: best.r, total, side });
     // close alternatives (within 3%): shown next to the suggestion
@@ -1366,8 +1436,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     if (fineAll && !opts.strict) {
       const fk = TYPES.map((t) => (best.x.c[t] && best.x.c[t].h ? best.x.c[t].h.n : '')).join('/');
       fineAll.filter((f) => TYPES.map((t) => (f.x.c[t] && f.x.c[t].h ? f.x.c[t].h.n : '')).join('/') !== fk).forEach((f) => {
-        const jn = pickCommunityJoiners((list) => run(f.x.units, f.r, list).score, mode, gen, opts.anySet);
-        if (!alt || jn.score > alt.score) alt = { units: f.x.units, ratio: f.r, joiners: jn.chosen, score: jn.score };
+        if (!alt || f.jn.score > alt.score) alt = { units: f.x.units, ratio: f.r, joiners: f.jn.chosen, score: f.jn.score };
       });
       if (alt) alt.gap = final.score !== 0 ? Math.round(Math.max(0, (final.score - alt.score) / Math.abs(final.score)) * 1000) / 10 : 0;
     }
@@ -1595,13 +1664,33 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     return out;
   }
 
+  // HQ with 100% marksmen: the fight lasts 3 rounds and Joe hardly hits back (community guide), so only the damage of
+  // marksmen in 3 rounds counts. Chance skills are average values; the Defender weapon skills are on
+  function joeLeader(account) {
+    const total = capacity(account, 'rally');
+    const none = { inf: null, lan: null, mar: null };
+    const joe = buildSide({ account, units: none, joiners: [], ratio: { inf: 50, lan: 30, mar: 20 }, total: total * 50, side: 'solo' }); // never runs out: the damage of two trios can always be compared
+    let best = null;
+    combos(account, 40).forEach((c) => {
+      const units = gearUnits(c, account, 'A');
+      // Mia's curse works from the round after it lands (guide): nothing in round 1, so 2 rounds out of 3
+      const l = units.lan;
+      if (l && l.h && l.h.n === 'Mia') units.lan = Object.assign({}, l, { h: Object.assign({}, l.h, { sk: l.h.sk.map((k) => (k.nm === 'Bad Luck Streak' ? Object.assign({}, k, { u: k.u * 2 / 3 }) : k)) }) });
+      const me = buildSide({ account, units, joiners: [], ratio: { inf: 0, lan: 0, mar: 100 }, total, side: 'def' });
+      const v = 1 - battle(me, joe, 3).remB;
+      if (!best || v > best.v) best = { v, units };
+    });
+    return best && TYPES.some((t) => best.units[t]) ? best : null;
+  }
+
   function optimizeJoe(account, joeMode) {
     const defRank = rankJoiners(account, 'def');
     const offRank = rankJoiners(account, 'att');
     const reinforce = defRank.slice(0, 6).map((x) => x.n);
     const reinforceAlt = defRank.slice(6, 8).map((x) => x.n);
     const full = joeMode === 'full';
-    const lead = optimizeBattle(account, { mode: full ? 'attack' : 'defense', kind: 'rally' });
+    // the leader's heroes are chosen for the ratio shown (it used to be the rally's best trio at the rally's ratio)
+    const lead = full ? joeLeader(account) : optimizeBattle(account, { mode: 'defense', kind: 'rally', grid: [{ inf: 60, lan: 40, mar: 0 }] });
     return {
       reinforce, reinforceAlt, cityRatio: { inf: 90, lan: 10, mar: 0 },
       hq: {
@@ -1702,10 +1791,12 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       const enemies = duel ? duelEnemies(account, total, f.fixed) : [enemySide(account, null, att ? (solo ? 'soloDef' : 'def') : (solo ? 'solo' : 'rally'),
         att ? total * (solo ? 2 : GARRISON_FACTOR) : total, att ? { inf: 60, lan: 20, mar: 20 } : { inf: 50, lan: 20, mar: 30 }, f.role)];
       const side = att ? (solo ? 'solo' : 'rally') : (solo ? 'soloDef' : 'def');
-      const jl = solo ? [] : simJoiners(communityJoinerSets(f.mode, gen)[att ? 3 : 0].j);
+      // the single calculator's answer for this kind of formation: its joiners, and the benchmark of all the others
+      const one = duel ? null : optimizeBattle(account, Object.assign({ mode: f.mode, kind: f.role, strict: true }, f.fixed ? { grid: [EVEN] } : {}));
+      const jl = one && one.joiners ? one.joiners.chosen : [];
       const sane = (r) => !att || (r.lan <= RATIO_RULES.maxLan && r.mar >= RATIO_RULES.minMar);
       const grid = f.fixed ? [EVEN] : ratioGrid(att ? RATIO_RULES.attackMinInf : 50, 0, 0, 5).filter(sane);
-      const coarse = f.fixed ? grid : grid.filter((r) => r.inf % 10 === 0 && (r.lan === 5 || r.lan % 20 === 0));
+      const coarse = f.fixed ? grid : grid.filter((r) => r.inf % 10 === 0 && (r.lan === 5 || r.lan % 20 === 0) && !(one && ratioText(r) === ratioText(one.ratio))).concat(one ? [one.ratio] : []);
       // strength on a log scale, always growing with the score of the single calculator: damage dealt in attack,
       // troops left (as a ratio between the two armies) in defense. Differences between two formations add up
       const power = (units, ratio, joiners) => {
@@ -1715,7 +1806,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         const r = battle(me, enemies[0]);
         return Math.log(Math.max(1e-6, 1 - r.remB + 0.01 * r.remA));
       };
-      specs[k] = { k, jl, grid, coarse, power, memo: {}, top: -Infinity };
+      specs[k] = { k, jl, one, grid, coarse, power, memo: {}, top: -Infinity };
       return specs[k];
     };
     for (let i = 0; i < n; i++) { lead[i].sp = specOf(lead[i]); yield 0.02; }
@@ -1741,6 +1832,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         }).sort((a, b) => b.v - a.v).forEach((x, p) => { rank[x.u.h.n] = Math.min(p, x.u.h.n in rank ? rank[x.u.h.n] : 99); });
         yield 0.05;
       }
+      // the heroes of the single calculator are always in
+      lead.forEach((f) => { const u = f.sp.one && f.sp.one.units[TYPES[ti]]; if (u && u.h) rank[u.h.n] = -1; });
       pools.push(l.slice().sort((a, b) => rank[a.h.n] - rank[b.h.n]).slice(0, size));
     }
 
@@ -1763,7 +1856,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       return m;
     };
     const total = (vals) => {
-      if (!opts.balanced) return vals.reduce((a, v, i) => a + v / Math.pow(2, i), 0);
+      // "the first ones must be stronger": the first formation may lose at most 3% (the model's error) to help the others
+      if (!opts.balanced) return vals.reduce((a, v, i) => a + v / Math.pow(2, i), 0) - (lead[0].sp.one ? 20 * Math.max(0, lead[0].sp.top - vals[0] - 0.03) : 0);
       const gaps = vals.map((v, i) => v - lead[i].sp.top);
       return Math.min.apply(null, gaps) * 2 + gaps.reduce((a, v) => a + v, 0) / n;
     };
@@ -1804,12 +1898,13 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       return { st, c: cur };
     }
 
+    const oneIdx = (sp, j) => { const u = sp.one && sp.one.units[TYPES[j]]; return Math.max(0, u ? pools[j].findIndex((x) => x.h.n === u.h.n) : 0); };
     // 1. the best each kind of formation could be on its own, with everything available
     for (let f = 0; f < n; f++) {
       const sp = lead[f].sp;
       if (sp.top > -Infinity) continue;
       const st = { h: [0, 1, 2].map(() => Array(n).fill(-1)), g: [0, 1, 2].map(() => Array(n).fill(0)) };
-      for (let j = 0; j < 3; j++) st.h[j][f] = pools[j].length ? 0 : -1;
+      for (let j = 0; j < 3; j++) st.h[j][f] = pools[j].length ? oneIdx(sp, j) : -1;
       const r = yield* climb(st, [f], 0.05, 0.1);
       sp.top = Math.max(r.c, evalForm(sp, r.st, f, true).v);
     }
@@ -1819,13 +1914,23 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     // events with equal armies get one more search below: one starting point is enough here
     const asLine = opts.duel && n > 1 && lead.every((f) => f.role === 'solo') && !lead.every((f) => f.fixed);
     const span = asLine ? 0.5 : 0.8;
-    const starts = n < 2 || asLine ? 1 : 4;
+    const starts = n < 2 || asLine ? 1 : 5;
     for (let q = 0; q < starts && n; q++) {
       const order = (i) => (q % 2 ? n - 1 - i : i);
       const st = {
         h: [0, 1, 2].map((j) => fs.map((f) => { const p = (order(f) + (q > 1 ? j : 0)) % Math.max(n, 1); return p < pools[j].length ? p : -1; })),
         g: [0, 1, 2].map((j) => fs.map((f) => Math.min(2, (order(f) + (q > 1 ? j : 0)) % n))),
       };
+      // last start: the first formation exactly as the single calculator gives it, the others with what is left
+      if (q === 4) {
+        for (let j = 0; j < 3; j++) {
+          if (!pools[j].length) continue;
+          const first = oneIdx(lead[0].sp, j);
+          const rest = pools[j].map((u, p) => p).filter((p) => p !== first);
+          st.h[j] = fs.map((f) => (f ? (f - 1 < rest.length ? rest[f - 1] : -1) : first));
+          st.g[j] = fs.map((f) => Math.min(2, f));
+        }
+      }
       const r = yield* climb(st, fs, 0.1 + span * q / starts, 0.1 + span * (q + 1) / starts);
       if (!win || r.c > win.c + 1e-9) win = r;
     }
@@ -1894,6 +1999,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
           if (!b || jn.score > b.jn.score) b = { jn, r };
         });
         o.joiners = b.jn; o.ratio = b.r;
+        // same heroes and gear as the single calculator: same ratio and joiners too
+        if (sp.one && TYPES.every((t) => (m.units[t] ? m.units[t].h.n : '') === (sp.one.units[t] ? sp.one.units[t].h.n : '') && (!m.units[t] || o.gear[t] === 'A'))) { o.joiners = sp.one.joiners; o.ratio = sp.one.ratio; }
       }
       yield 0.9 + 0.1 * (f + 1) / n;
     }
@@ -2140,7 +2247,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const g0 = account.gen || 1;
     const horizon = Math.min(2, Math.max(0, 17 - g0));
     const names = (r) => TYPES.map((t) => (r.units[t] && r.units[t].h ? r.units[t].h.n : null));
-    const kill = (r) => Math.round((1 - r.result.remB) * 1000) / 10;
+    const kill = (r) => Math.round((1 - r.result.remB) * 100000) / 1000; // fine enough for gains on small numbers
     // the formations shown now are the ones of the Battles screen; every other run picks its own joiners too: with the
     // joiners fixed the short search could miss the best lineup, and adding a hero could make the result look worse
     const fullA = optimizeBattle(account, { mode: 'attack', kind: 'rally' });
@@ -2442,6 +2549,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     get db() { return DB; },
     setHeroW(w) { HERO_W = w; },
     setSkillMode(m) { SKILL_MODE = m; },
+    setMixedGarrison(v) { MIXED_GARRISON = !!v; },
+    communityJoinerSets,
     setRatioRules(o) { Object.assign(RATIO_RULES, o); },
     setSpread(v, mode) { SPREAD = v; if (mode) SPREAD_MODE = mode; },
   };
@@ -2450,7 +2559,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v2.9';
+const APP_VERSION = 'v3.0';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
