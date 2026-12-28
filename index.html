@@ -2800,10 +2800,12 @@ const APP_VERSION = 'v2.0';
   // always in English: it is read by the whole alliance. Far below the game limit of about 500 characters
   function chatText(res, kind, mode) {
     const lines = [`${kind === 'solo' ? '1 vs 1' : mode === 'attack' ? 'Rally' : 'Garrison'}: ${unitNames(res.units).join(' / ')}`,
-      `Troops (inf/lan/mark): ${TYPES.map((t) => res.ratio[t]).join('/')}`];
-    if (res.joiners && res.joiners.chosen.length) lines.push('Joiners: ' + countList(res.joiners.chosen).map((x) => x.n + (x.c > 1 ? ' x' + x.c : '')).join(', '));
-    if (res.joiners && res.joiners.alts && res.joiners.alts.length) lines.push('Spare: ' + res.joiners.alts.join(', '));
-    return lines.map((l) => '• ' + l).join('\n');
+      `Ratio: ${TYPES.map((t) => res.ratio[t]).join(' / ')}`];
+    if (res.joiners && res.joiners.chosen.length) {
+      const alts = res.joiners.alts || [];
+      lines.push('Joiner: ' + countList(res.joiners.chosen).map((x) => x.n + (x.c > 1 ? ' x' + x.c : '')).join(' / ') + (alts.length ? ` (or ${alts.join(', ')})` : ''));
+    }
+    return lines.join('\n');
   }
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older browsers: below */ }
