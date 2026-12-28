@@ -803,7 +803,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
   const MODS = new WeakMap();
   // same fight as the loop in battle(), written on plain numbers: the calculators run it hundreds of thousands of times
   function fastBattle(A, B, na, nb, NA, NB, MIN0, mAB, mBA, maxRounds) {
-    const side = (X, m) => ({
+    const side = (X, m) => m.side || (m.side = {
       ramp: TYPES.some((g) => X.s[g].rdmg),
       m: TYPES.map((g) => TYPES.map((t) => m[g][t])),
       b: TYPES.map((g) => 1 + X.s[g].dmgBase / 100), db: TYPES.map((g) => X.s[g].dmgBase), rd: TYPES.map((g) => X.s[g].rdmg),
@@ -1062,7 +1062,52 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     return META_ENEMY[key];
   }
 
-  function enemySide(account, enemy, side, total, fallbackRatio, kind) {
+  // Suggestions are judged against several enemies, not one: with a single typical enemy, heroes that are nearly equal
+  // changed place depending on who that enemy was. The panel = the typical enemy + the captains players of this Gen and
+  // of the one before really bring in that role (TONTON table), all as strong as the typical one. A given enemy stays alone.
+  let PANEL = true;
+  function enemyPanel(account, enemy, side, total, fallbackRatio, kind, single) {
+    const given = enemy && enemy.heroes && (enemy.exact || enemy.heroes.some((x) => x && x.n));
+    const out = [enemySide(account, enemy, side, total, fallbackRatio, kind)];
+    if (!PANEL || given || single) return out;
+    const mode = side === 'def' || side === 'soloDef' ? 'defense' : 'attack';
+    const top = Math.min(account.gen || 1, 13);
+    const roster = metaRoster(account.gen || 1);
+    const mg = maxGear();
+    const seen = {};
+    TONTON.filter((r) => r.mode === mode && (r.g === top || r.g === top - 1)).sort((a, b) => b.g - a.g).forEach((r) => {
+      const k = r.cap.join('/');
+      if (seen[k] || !r.cap.every((n) => roster[n])) return;
+      seen[k] = true;
+      const units = {};
+      r.cap.forEach((n) => { const h = hero(n); units[h.t] = Object.assign({ h }, roster[n], { gear: mg[h.t].A }); });
+      out.push(enemySide(account, enemy, side, total, fallbackRatio, kind, { units, ratio: { inf: r.r[0][0], lan: r.r[0][1], mar: r.r[0][2] } }));
+    });
+    return out;
+  }
+  // average result against the panel, seen from my side. The score is on a log scale, so every enemy counts the same and
+  // no close fight decides alone: attack = damage dealt (my survival only breaks ties); defense = strength ratio of the
+  // two armies, squared like the damage it does. exp(difference) = how much better, in percent
+  function fightAll(me, enemies, mode) {
+    const o = { win: false, remA: 0, remB: 0, score: 0, rounds: 0 };
+    const att = mode === 'attack';
+    const n = enemies.length;
+    for (let i = 0; i < n; i++) {
+      const r = att ? battle(me, enemies[i]) : battle(enemies[i], me);
+      const a = att ? r.remA : r.remB;
+      const b = att ? r.remB : r.remA;
+      o.remA += a / n;
+      o.remB += b / n;
+      if (r.rounds > o.rounds) o.rounds = r.rounds;
+      if (att) o.score += Math.log(Math.max(1e-6, 1 - b + 0.01 * a)) / n;
+      else { const d = Math.max(-0.999999, Math.min(0.999999, a - b)); o.score -= Math.log(1 - d * d) * Math.sign(d) / n; }
+    }
+    o.win = o.remA > o.remB;
+    return o;
+  }
+  const gapPct = (best, other) => (1 - Math.exp(Math.min(0, other - best))) * 100;
+
+  function enemySide(account, enemy, side, total, fallbackRatio, kind, as) {
     const gen = account.gen || 1;
     let units = genericEnemyUnits(gen, !!account.isMeta);
     let ratio = fallbackRatio;
@@ -1072,6 +1117,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       const m = metaEnemy(account, kind, side === 'def' || side === 'soloDef' ? 'defense' : 'attack');
       if (m) { units = m.units; ratio = m.ratio; metaJoiners = m.joiners; }
     }
+    if (as) { units = as.units; ratio = as.ratio; }
     // a report lists the enemy exactly: no heroes there means no heroes, not a typical enemy
     if (enemy && enemy.heroes && (enemy.exact || enemy.heroes.some((x) => x && x.n))) {
       units = { inf: null, lan: null, mar: null };
@@ -1332,20 +1378,19 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     // report): a default target that never dies keeps "max damage" meaningful instead of every lineup tying.
     const given = !!(opts.enemy && opts.enemy.heroes && opts.enemy.heroes.some((h) => h && h.n));
     const enemyTotal = mode === 'attack' && !given ? total * (kind === 'rally' ? GARRISON_FACTOR : 2) : total;
-    const enemy = enemySide(account, opts.enemy, mode === 'attack' ? (kind === 'solo' ? 'soloDef' : 'def') : (kind === 'solo' ? 'solo' : 'rally'), enemyTotal, enemyRatio, kind);
+    const enemies = enemyPanel(account, opts.enemy, mode === 'attack' ? (kind === 'solo' ? 'soloDef' : 'def') : (kind === 'solo' ? 'solo' : 'rally'), enemyTotal, enemyRatio, kind, opts.anySet);
+    // the first, wide part of the search looks at two enemies only; from the finalists on, the whole panel decides
+    const few = enemies.length > 2 ? enemies.slice(0, 2) : enemies;
     // same heroes and joiners at another ratio = same stats, only the troop numbers change
     const built = new WeakMap();
-    const run = (units, ratio, joiners) => {
+    const run = (units, ratio, joiners, foes) => {
       let c = built.get(units);
       if (!c) { c = {}; built.set(units, c); }
       const jk = joiners.join();
       const base = c[jk] || (c[jk] = buildSide({ account, units, joiners, ratio, total, side }));
       const me = Object.assign({}, base, { n: {} });
       TYPES.forEach((t) => { me.n[t] = Math.max(0, (total || 0) * (num(ratio[t], 0) / 100)); });
-      if (mode !== 'attack') return invert(battle(enemy, me));
-      const r = battle(me, enemy);
-      r.score = (1 - r.remB) + 0.01 * r.remA; // max damage; own survival only breaks ties
-      return r;
+      return fightAll(me, foes || enemies, mode);
     };
     const baseRatio = mode === 'attack' ? { inf: 50, lan: 20, mar: 30 } : { inf: 60, lan: 20, mar: 20 };
     const setKey = opts.gearSet || 'A';
@@ -1355,7 +1400,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     TYPES.forEach((t, i) => { refU[t] = lists[i].slice().sort((a, b) => unitStrength(b) - unitStrength(a))[0] || null; });
     const ranked = TYPES.map((t, i) => {
       if (!lists[i].length) return [null];
-      const sc = lists[i].map((u) => { const c = Object.assign({}, refU, { [t]: u }); return { u, v: run(gearUnits(c, account, setKey), baseRatio, []).score }; });
+      const sc = lists[i].map((u) => { const c = Object.assign({}, refU, { [t]: u }); return { u, v: run(gearUnits(c, account, setKey), baseRatio, [], few).score }; });
       sc.sort((a, b) => b.v - a.v);
       return sc.map((x) => x.u);
     });
@@ -1363,7 +1408,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     ranked[0].forEach((a) => ranked[1].forEach((b) => ranked[2].forEach((c) => combosSim.push({ inf: a, lan: b, mar: c }))));
     const cs = combosSim.map((c) => ({ c, units: gearUnits(c, account, setKey) }));
     if (!cs.length) return null;
-    cs.forEach((x) => { x.score = run(x.units, baseRatio, []).score; });
+    cs.forEach((x) => { x.score = run(x.units, baseRatio, [], few).score; });
     cs.sort((a, b) => b.score - a.score);
     // community floors the model can't see (turrets/front line): garrisons >= 50% infantry, attacks >= 40%
     // attack: the rallies won in real reports all had ~48-50% infantry and the model under-counts hits on back
@@ -1389,7 +1434,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     });
     cand.forEach((x) => {
       x.coarse = -Infinity;
-      coarse.forEach((r) => { const sc = run(x.units, r, []).score; if (sc > x.coarse) { x.coarse = sc; x.r0 = r; } });
+      coarse.forEach((r) => { const sc = run(x.units, r, [], few).score; if (sc > x.coarse) { x.coarse = sc; x.r0 = r; } });
     });
     const finalists = cand.sort((a, b) => b.coarse - a.coarse).slice(0, 3);
     // fine ratio for each finalist, then (rallies) its own best joiners: joiner buffs change which
@@ -1407,7 +1452,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       // the plan runs this dozens of times: only the 14 best lineups at the coarse ratios
       (opts.strict ? cand.slice().sort((a, b) => b.coarse - a.coarse).slice(0, 14) : cand).forEach((x) => sets.forEach((s) => {
         let b = null;
-        coarse.forEach((r) => { const sc = run(x.units, r, s.list).score; if (!b || sc > b.sc) b = { x, s, r, sc }; });
+        coarse.forEach((r) => { const sc = run(x.units, r, s.list, few).score; if (!b || sc > b.sc) b = { x, s, r, sc }; });
         trials.push(b);
       }));
       trials.sort((a, b) => b.sc - a.sc);
@@ -1485,7 +1530,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
             const units = gearUnits(c, account, setKey);
             let sc = run(units, best.r, jl).score;
             let rr = best.r;
-            if (ref !== 0 && (ref - sc) / Math.abs(ref) < 0.15) coarse.forEach((r) => { const v = run(units, r, jl).score; if (v > sc) { sc = v; rr = r; } });
+            if (ref !== 0 && gapPct(ref, sc) < 15) coarse.forEach((r) => { const v = run(units, r, jl).score; if (v > sc) { sc = v; rr = r; } });
             out.push({ t, u, c, units, r: rr, sc });
           });
       });
@@ -1519,7 +1564,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const closeAlts = [];
     const ref = final.score;
     (opts.strict ? [] : trySwaps(best.x.c, ref)).forEach((a) => {
-      const gap = ref !== 0 ? Math.max(0, (ref - a.sc) / Math.abs(ref)) * 100 : 0;
+      const gap = gapPct(ref, a.sc);
       if (gap <= 3) closeAlts.push({ t: a.t, n: a.u.h.n, gap: Math.round(gap * 10) / 10 });
     });
     closeAlts.sort((x, y) => x.gap - y.gap);
@@ -1530,11 +1575,11 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       fineAll.filter((f) => TYPES.map((t) => (f.x.c[t] && f.x.c[t].h ? f.x.c[t].h.n : '')).join('/') !== fk).forEach((f) => {
         if (!alt || f.jn.score > alt.score) alt = { units: f.x.units, ratio: f.r, joiners: f.jn.chosen, score: f.jn.score };
       });
-      if (alt) alt.gap = final.score !== 0 ? Math.round(Math.max(0, (final.score - alt.score) / Math.abs(final.score)) * 1000) / 10 : 0;
+      if (alt) alt.gap = Math.round(gapPct(final.score, alt.score) * 10) / 10;
     }
     return {
       units: best.x.units, ratio: best.r, ratio2: second ? second.r : null, closeAlts: closeAlts.slice(0, 3), alt,
-      joiners, result: final, power: powerIndex(meFinal, enemy), enemyGiven: !!(opts.enemy && opts.enemy.heroes && opts.enemy.heroes.some((h) => h && h.n)),
+      joiners, result: final, power: enemies.reduce((x, e) => x + powerIndex(meFinal, e), 0) / enemies.length, enemyGiven: !!(opts.enemy && opts.enemy.heroes && opts.enemy.heroes.some((h) => h && h.n)),
     };
   }
 
@@ -1880,8 +1925,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       const solo = f.role === 'solo';
       const total = capacity(account, f.role);
       const duel = solo && opts.duel;
-      const enemies = duel ? duelEnemies(account, total, f.fixed) : [enemySide(account, null, att ? (solo ? 'soloDef' : 'def') : (solo ? 'solo' : 'rally'),
-        att ? total * (solo ? 2 : GARRISON_FACTOR) : total, att ? { inf: 60, lan: 20, mar: 20 } : { inf: 50, lan: 20, mar: 30 }, f.role)];
+      const enemies = duel ? duelEnemies(account, total, f.fixed) : enemyPanel(account, null, att ? (solo ? 'soloDef' : 'def') : (solo ? 'solo' : 'rally'),
+        att ? total * (solo ? 2 : GARRISON_FACTOR) : total, att ? { inf: 60, lan: 20, mar: 20 } : { inf: 50, lan: 20, mar: 30 }, f.role);
       const side = att ? (solo ? 'solo' : 'rally') : (solo ? 'soloDef' : 'def');
       // the single calculator's answer for this kind of formation: its joiners, and the benchmark of all the others
       const one = duel ? null : optimizeBattle(account, Object.assign({ mode: f.mode, kind: f.role, strict: true }, f.fixed ? { grid: [EVEN] } : {}));
@@ -1894,9 +1939,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       const power = (units, ratio, joiners) => {
         const me = buildSide({ account, units, joiners, ratio, total, side });
         if (duel) return enemies.reduce((x, e) => x + edge(battle(me, e).score), 0) / enemies.length;
-        if (!att) return edge(-battle(enemies[0], me).score);
-        const r = battle(me, enemies[0]);
-        return Math.log(Math.max(1e-6, 1 - r.remB + 0.01 * r.remA));
+        return fightAll(me, enemies, f.mode).score;
       };
       specs[k] = { k, jl, one, grid, coarse, power, memo: {}, top: -Infinity };
       return specs[k];
@@ -2339,7 +2382,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const g0 = account.gen || 1;
     const horizon = Math.min(2, Math.max(0, 17 - g0));
     const names = (r) => TYPES.map((t) => (r.units[t] && r.units[t].h ? r.units[t].h.n : null));
-    const kill = (r) => Math.round((1 - r.result.remB) * 100000) / 1000; // fine enough for gains on small numbers
+    const kill = (r) => Math.round(Math.exp(r.result.score) * 100000) / 1000; // fine enough for gains on small numbers
     // the formations shown now are the ones of the Battles screen; every other run picks its own joiners too: with the
     // joiners fixed the short search could miss the best lineup, and adding a hero could make the result look worse
     const fullA = optimizeBattle(account, { mode: 'attack', kind: 'rally' });
@@ -2653,7 +2696,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.2';
+const APP_VERSION = 'v3.3';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
