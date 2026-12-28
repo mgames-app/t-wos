@@ -87,12 +87,22 @@ nav.bottom button.on { color: var(--ice); }
 .ticon.inf { background: #0F2240; color: var(--inf); }
 .ticon.lan { background: #2A240C; color: var(--lan); }
 .ticon.mar { background: #2A1608; color: var(--mar); }
+/* hero portrait: the troop symbol sits in the corner, and takes the whole tile when the picture is missing */
+.face { --fs: 40px; position: relative; width: var(--fs); height: var(--fs); flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.face.inf { background: #0F2240; color: var(--inf); } .face.lan { background: #2A240C; color: var(--lan); } .face.mar { background: #2A1608; color: var(--mar); }
+.face > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
+.face > i { display: none; } .face > img + i { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1.5px currentColor; display: flex; align-items: center; justify-content: center; }
+.face > i svg { width: 12px; height: 12px; stroke-width: 2.4; }
+.face.big { --fs: 64px; border-radius: 13px; } .face.big > img + i { width: 24px; height: 24px; } .face.big > i svg { width: 14px; height: 14px; }
+.face.tiny { --fs: 32px; border-radius: 8px; } .face.tiny > img + i { width: 16px; height: 16px; right: -3px; bottom: -3px; } .face.tiny > i svg { width: 10px; height: 10px; }
+.jrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .jrow > div { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; text-align: center; font-size: 13px; line-height: 1.2; } .jrow span { max-width: 100%; overflow-wrap: anywhere; }
+.wf { display: flex; align-items: center; gap: 12px; min-width: 0; } .wf > div:last-child { min-width: 0; }
 .gen { font-size: 10px; font-weight: 700; color: var(--soft); background: #1B2A47; border-radius: 5px; padding: 1px 5px; }
 .jtag { font-size: 10px; font-weight: 700; color: var(--gold); }
 .mini { padding: 7px 2px; text-align: center; text-align-last: center; font-size: 13px; }
 select.mini { -webkit-appearance: none; appearance: none; cursor: pointer; }
 
-.unit { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--bg2); border: 1px solid #1E2A44; border-radius: 10px; padding: 7px 10px; }
+.unit { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--bg2); border: 1px solid #1E2A44; border-radius: 10px; padding: 7px 10px; }
 .tag { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
 .ratio-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 84px; gap: 8px; align-items: center; }
 .bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #1E2A44; }
@@ -218,13 +228,15 @@ button.card { font: inherit; }
 .phl.m { color: var(--muted); }
 .psub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
 .pgen { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 12px; color: var(--ember); letter-spacing: 0.04em; }
-.pnow { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.pnow .face > img + i { display: none; } .pnow .wf { gap: 9px; }
+.pnow { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 .pnow b { font-size: 13px; display: block; } .pnow i { font-style: normal; font-size: 11px; color: var(--muted); }
 .pfl { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 13px; }
 .card.plan { gap: 0; }
 .pstep { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1E2A44; }
 .pstep:first-child { border-top: 0; padding-top: 2px; }
 .pstep .pgen { min-width: 48px; padding-top: 2px; }
+.pl { flex: none; display: flex; flex-direction: column; gap: 5px; padding-bottom: 4px; }
 .pstep .pt { font-size: 14px; font-weight: 600; }
 .pstep .pw { font-size: 12px; color: var(--soft); margin-top: 2px; }
 .pstep .px { font-size: 12px; color: var(--gold); margin-top: 3px; }
@@ -237,7 +249,7 @@ button.card { font: inherit; }
 #plan-body { display: flex; flex-direction: column; gap: 12px; }
 /* alliance rules editor */
 .rsug { border: 1px dashed var(--ice); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: #0F1A2E; }
-.rsg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.rsg { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
 .rtwo { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
 
 /* report form: one section open at a time */
@@ -286,7 +298,7 @@ button.card { font: inherit; }
 .ftitle { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 22px; line-height: 1.15; }
 .ht, .jt { background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ht b { font-size: 15px; overflow-wrap: anywhere; } .ht span, .jt span { font-size: 13px; color: var(--muted); }
-.jt { padding: 8px 12px; gap: 0; } .jt b { font-size: 15px; }
+.jt { padding: 10px; gap: 7px; } .jt b { display: block; overflow-wrap: anywhere; } .jt .wf { gap: 11px; } .ht .face { margin-bottom: 4px; } .jt b { font-size: 15px; }
 .rline { display: flex; align-items: center; gap: 12px; } .rline .bar { flex: 1; } .bar { gap: 2px; }
 .rnum { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 22px; white-space: nowrap; }
 .alt2 { border: 1px solid var(--line); border-radius: 12px; }
@@ -303,9 +315,9 @@ button.card { font: inherit; }
 .hgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .hc { border-radius: 14px; border: 2px dashed var(--line2); overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
 .hc.on { border: 2px solid var(--ember); background: #2A1B0A; }
-.hc-t { position: relative; flex: 1; width: 100%; min-height: 88px; padding: 8px 4px 6px; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+.hc-t { position: relative; flex: 1; width: 100%; min-height: 108px; padding: 10px 4px 6px; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
 .hc-t > * { pointer-events: none; } .hc-t:focus-visible { outline: 2px solid var(--ice); outline-offset: -4px; border-radius: 12px; }
-.hc-t b { font-size: 14px; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; } .hc.on .hc-t { color: var(--text); } .hc:not(.on) .ticon { opacity: .6; }
+.hc-t b { font-size: 14px; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; } .hc.on .hc-t { color: var(--text); } .hc:not(.on) .face { opacity: .45; filter: grayscale(1); } .hc-t .face { margin-bottom: 3px; }
 .hc-t em { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--ember); color: #1A1206; font-style: normal; font-weight: 700; font-size: 14px; line-height: 22px; text-align: center; }
 .hc-b { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #5A4015; background: var(--bg2); } .hc-b.one { grid-template-columns: 1fr; }
 .hc-b select { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.02em; text-align: center; text-align-last: center; cursor: pointer; }
@@ -2245,7 +2257,7 @@ header.top { flex-wrap: wrap; }
 </script>
 <script>
 /* WOS-TOP BIACHES — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v2.2';
+const APP_VERSION = 'v2.3';
 (function () {
   'use strict';
 
@@ -2615,6 +2627,21 @@ const APP_VERSION = 'v2.2';
     return `<svg width="${size}" height="${size}" viewBox="0 0 200 200" role="img" aria-label="WOS-TOP BIACHES logo"><g stroke="#7DD3FC" stroke-width="4" stroke-linecap="round" opacity="0.75"><path d="M150 40 L182 28"/><path d="M160 60 L194 52"/></g><g transform="rotate(25 120 120)"><rect x="104" y="150" width="12" height="28" rx="6" fill="#1E293B"/><rect x="124" y="150" width="12" height="28" rx="6" fill="#1E293B"/><path d="M100 112 L74 86" stroke="#2563EB" stroke-width="12" stroke-linecap="round"/><path d="M140 112 L166 84" stroke="#2563EB" stroke-width="12" stroke-linecap="round"/><circle cx="72" cy="84" r="8" fill="#F1F5F9"/><circle cx="168" cy="82" r="8" fill="#F1F5F9"/><path d="M96 100 Q90 150 100 158 L140 158 Q150 150 144 100 Q120 88 96 100Z" fill="#3B82F6"/><rect x="95" y="140" width="50" height="8" fill="#1E3A8A"/><circle cx="120" cy="80" r="25" fill="#3B82F6"/><circle cx="120" cy="82" r="18" fill="#F1F5F9"/><circle cx="120" cy="84" r="12" fill="#F2C9A0"/><rect x="106" y="76" width="28" height="9" rx="4.5" fill="#0F172A"/><ellipse cx="120" cy="91" rx="3.5" ry="4" fill="#7F1D1D"/></g><polygon points="106,124 96.5,121.3 101.3,112.7 92.7,117.5 90,108 87.3,117.5 78.7,112.7 83.5,121.3 74,124 83.5,126.7 78.7,135.3 87.3,130.5 90,140 92.7,130.5 101.3,135.3 96.5,126.7" fill="#FCD34D"/><path d="M-20 152 L34 132" stroke="#475569" stroke-width="22" stroke-linecap="round"/><g transform="translate(88 136) rotate(-40)"><path d="M0 0 Q4 -12 -8 -16 L-28 -18 L-30 -34 L-52 -34 L-52 4 Q-30 8 0 0Z" fill="#92400E"/><path d="M-52 4 Q-30 10 2 2 L3 8 Q-30 16 -53 11Z" fill="#1F2937"/><rect x="-56" y="-42" width="30" height="10" rx="5" fill="#F1F5F9"/></g></svg>`;
   }
   function ticon(t) { return `<div class="ticon ${t}">${ICON[t] || ''}</div>`; }
+  // official portrait, served from img/heroes. A picture that fails to load is dropped: the troop symbol stays.
+  const FACE_BAD = new Set();
+  const FACE_SEEN = new Set();
+  const faceSrc = (n) => `img/heroes/${n.toLowerCase().replace(/[^a-z]+/g, '-')}.webp`;
+  function face(name, size) {
+    const h = WOS.hero(name);
+    if (!h) return '';
+    const src = faceSrc(name);
+    // lazy only the first time: once loaded, a redraw of the page must not make the pictures blink
+    const img = FACE_BAD.has(src) ? '' : `<img src="${src}" alt="" width="64" height="64"${FACE_SEEN.has(src) ? '' : ' loading="lazy"'}><i>${ICON[h.t]}</i>`;
+    return `<div class="face ${h.t}${size ? ' ' + size : ''}" aria-hidden="true">${ICON[h.t]}${img}</div>`;
+  }
+  const withFace = (name, html, size) => `<div class="wf">${face(name, size)}<div>${html}</div></div>`;
+  document.addEventListener('load', (ev) => { const i = ev.target; if (i.tagName === 'IMG' && i.closest('.face')) FACE_SEEN.add(i.getAttribute('src')); }, true);
+  document.addEventListener('error', (ev) => { const i = ev.target; if (i.tagName === 'IMG' && i.closest('.face')) { FACE_BAD.add(i.getAttribute('src')); i.remove(); } }, true);
   function ratioBar(label, r, color) {
     return `<div class="ratio-row"><div style="font-size:12px;font-weight:600;color:${color}">${label}</div>
       <div class="bar"><i style="width:${r.inf}%;background:var(--inf)"></i><i style="width:${r.lan}%;background:var(--lan)"></i><i style="width:${r.mar}%;background:var(--mar)"></i></div>
@@ -2624,7 +2651,7 @@ const APP_VERSION = 'v2.2';
   function unitRow(u, tag, tagColor) {
     if (!u || !u.h) return `<div class="unit"><div class="ticon"></div><div class="small">${tx('No hero of this type in your roster')}</div><div></div></div>`;
     const meta = `${u.h.g ? 'G' + u.h.g : tx(u.h.r === 'E' ? 'Epic' : 'Rare')} · ${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW ' + u.sw : ''}`;
-    return `<div class="unit">${ticon(u.h.t)}<div style="min-width:0"><div style="font-size:14px;font-weight:600">${esc(u.h.n)}</div><div class="small">${meta}</div></div>${tag ? `<div class="tag" style="color:${tagColor || 'var(--gold)'}">${tag}</div>` : '<div></div>'}</div>`;
+    return `<div class="unit">${face(u.h.n)}<div style="min-width:0"><div style="font-size:14px;font-weight:600">${esc(u.h.n)}</div><div class="small">${meta}</div></div>${tag ? `<div class="tag" style="color:${tagColor || 'var(--gold)'}">${tag}</div>` : '<div></div>'}</div>`;
   }
   function skillText(name) {
     const h = WOS.hero(name);
@@ -2642,7 +2669,7 @@ const APP_VERSION = 'v2.2';
     return out;
   }
   function joinerRows(list) {
-    return countList(list).map((x, i) => `<div class="list-row"><div class="rank">${i + 1}</div><div><div class="jname">${esc(x.n)}${x.c > 1 ? ` <span class="small">×${x.c}</span>` : ''}</div><div class="jeff">${esc(skillText(x.n))}</div></div></div>`).join('');
+    return countList(list).map((x, i) => `<div class="list-row"><div class="rank">${i + 1}</div>${withFace(x.n, `<div class="jname">${esc(x.n)}${x.c > 1 ? ` <span class="small">×${x.c}</span>` : ''}</div><div class="jeff">${esc(skillText(x.n))}</div>`)}</div>`).join('');
   }
   function altPills(list) {
     if (!list || !list.length) return '';
@@ -2942,7 +2969,7 @@ const APP_VERSION = 'v2.2';
     const sw = num(v && v.sw, 0);
     // while confirming, the values already changed by the player stand out
     const mark = (on) => (S.hd && on ? ' class="chg"' : '');
-    return `<div class="hc${own ? ' on' : ''}"><button type="button" class="hc-t" aria-pressed="${own}" data-act="hpick" data-v="${n}">${ticon(h.t)}<b>${n}</b>${own ? '<em aria-hidden="true">✓</em>' : ''}</button>
+    return `<div class="hc${own ? ' on' : ''}"><button type="button" class="hc-t" aria-pressed="${own}" data-act="hpick" data-v="${n}">${face(h.n, 'big')}<b>${n}</b>${own ? '<em aria-hidden="true">✓</em>' : ''}</button>
       ${own ? `<div class="hc-b${hasSw(h) ? '' : ' one'}"><select data-hval="st" data-n="${n}" aria-label="${n} ${tx('Stars')}"${mark(lv !== '4.0')}>${levels.map(([val, l]) => `<option value="${val}"${lv === val ? ' selected' : ''}>${l}</option>`).join('')}</select>${hasSw(h) ? `<select data-hval="sw" data-n="${n}" aria-label="${n} ${tx('Special weapon')}"${mark(sw > 0)}>${Array.from({ length: 11 }, (_, i) => 10 - i).map((x) => `<option value="${x}"${x === sw ? ' selected' : ''}>SW${x}</option>`).join('')}</select>` : ''}</div>` : `<div class="hc-n">${tx('I don\'t have it')}</div>`}</div>`;
   }
   function focusHero(n) { const f = Array.from(document.querySelectorAll('.hc-t')).find((x) => x.dataset.v === n); if (f) f.focus({ preventScroll: true }); }
@@ -3082,7 +3109,7 @@ const APP_VERSION = 'v2.2';
     return `<div class="fheroes">${TYPES.map((t) => {
       const u = units[t];
       if (!u || !u.h) return `<div class="fh">${ticon(t)}<div><b>—</b></div></div>`;
-      return `<div class="fh">${ticon(u.h.t)}<div style="min-width:0"><b>${esc(u.h.n)}</b><i>${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}</i></div></div>`;
+      return `<div class="fh">${face(u.h.n, 'tiny')}<div style="min-width:0"><b>${esc(u.h.n)}</b><i>${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}</i></div></div>`;
     }).join('')}</div>`;
   }
   function joinerPills(list, effects) {
@@ -3149,9 +3176,9 @@ const APP_VERSION = 'v2.2';
     return `<div class="mfs"><div><b>${ev ? ev[1] + ' · ' : ''}${tx('{n} formations', { n: res.length })}</b><span>${res[0].fixed ? tx('Fixed ratio 33/33/33') + '. ' : ''}${tx('Every hero and every gear set is used only once.')}</span></div><button type="button" class="linebtn" data-act="mf-edit">${tx('Change')}</button></div>
       ${bare.length ? `<div class="card warm"><div class="note">${tx('You have 2 gear sets per troop type, so some heroes stay without. Formations:')} ${bare.join(', ')}.</div></div>` : ''}
       ${res.map((o, i) => `<section class="card"><div class="card-head"><div class="ftitle">${i + 1} · ${multiName(o)}</div></div>
-        <div class="grid3">${TYPES.map((t) => { const u = o.units[t]; return `<div class="ht">${ticon(t)}<b>${u ? esc(u.h.n) : '—'}</b><span>${u ? `${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}` : '&nbsp;'}</span>${u ? gearTag(o.gear[t]) : ''}</div>`; }).join('')}</div>
+        <div class="grid3">${TYPES.map((t) => { const u = o.units[t]; return `<div class="ht">${u ? face(u.h.n, 'big') : ticon(t)}<b>${u ? esc(u.h.n) : '—'}</b><span>${u ? `${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}` : '&nbsp;'}</span>${u ? gearTag(o.gear[t]) : ''}</div>`; }).join('')}</div>
         ${ratioLine(o.ratio)}
-        ${o.joiners ? `<div class="rs-hint">${tx('Ask for these 4 joiners')}: <span style="color:var(--text)">${countList(o.joiners.chosen).map((x) => esc(x.n) + (x.c > 1 ? ' ×' + x.c : '')).join(', ')}</span></div>` : ''}</section>`).join('')}
+        ${o.joiners ? `<div class="rs-hint">${tx('Ask for these 4 joiners')}</div><div class="jrow">${countList(o.joiners.chosen).map((x) => `<div>${face(x.n)}<span>${esc(x.n)}${x.c > 1 ? ' ×' + x.c : ''}</span></div>`).join('')}</div>` : ''}</section>`).join('')}
       ${S.fmode === 'meta' ? '' : S.multiTexts.map((t, i) => `<button type="button" class="btn" data-act="mf-copy" data-v="${i}">${tx('Copy for chat')}${S.multiTexts.length > 1 ? ` ${i + 1}/${S.multiTexts.length}` : ''}</button>`).join('')}
       ${S.copyFail ? `<textarea class="in" readonly rows="8" style="font-size:16px">${esc(S.multiTexts.join('\n\n'))}</textarea>` : ''}`;
   }
@@ -3219,7 +3246,7 @@ const APP_VERSION = 'v2.2';
   function heroTiles(units) {
     return `<div class="grid3">${TYPES.map((t) => {
       const u = units[t];
-      return `<div class="ht">${ticon(t)}<b>${u && u.h ? esc(u.h.n) : '—'}</b><span>${u && u.h ? `${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}` : '&nbsp;'}</span></div>`;
+      return `<div class="ht">${u && u.h ? face(u.h.n, 'big') : ticon(t)}<b>${u && u.h ? esc(u.h.n) : '—'}</b><span>${u && u.h ? `${levelLabel(u.st, u.sp || 0)}${u.h.sw ? ' · SW' + u.sw : ''}` : '&nbsp;'}</span></div>`;
     }).join('')}</div>`;
   }
   function ratioLine(r) {
@@ -3238,7 +3265,7 @@ const APP_VERSION = 'v2.2';
     return `<div class="mt"><div class="rs-hint">${tx('Troops to send with a march of {n}', { n: fmtN(n) })}</div><div class="grid3">${TYPES.map((t) => `<div><span>${TYPE_NAME[t]}</span><b style="color:var(--${t})">${fmtN(q[t])}</b></div>`).join('')}</div></div>`;
   }
   function joinerTiles(list) {
-    return `<div class="grid2">${countList(list).map((x) => `<div class="jt"><b>${esc(x.n)}${x.c > 1 ? ' ×' + x.c : ''}</b><span>${esc(skillText(x.n))}</span></div>`).join('')}</div>`;
+    return `<div class="grid2">${countList(list).map((x) => `<div class="jt">${withFace(x.n, `<b>${esc(x.n)}${x.c > 1 ? ' ×' + x.c : ''}</b>`)}<span>${esc(skillText(x.n))}</span></div>`).join('')}</div>`;
   }
   function battleCard(res, kind, mode, key) {
     if (!res) return noHeroes();
@@ -3303,7 +3330,7 @@ const APP_VERSION = 'v2.2';
         ${b.rallyJoiners ? `<div class="label">${tx('Ideal joiners in your rally')}</div><div class="small" style="color:var(--text)">${b.rallyJoiners.map(esc).join(' · ')}</div><div class="small">${tx('1st hero of the marches other players send to your rally: ask your alliance, if you can.')}</div>` : ''}
         </section>
         <section class="card warm"><div class="card-head"><div><div class="label" style="color:#E8D9B8">${tx('Your 6 marches')}${rr && rr.joiners && rr.joiners.length ? ' · ' + tx('alliance order') : ''}</div><div class="note">${tx('Your rally is extra: you open it and still send 6 marches to other rallies. Hero in the 1st slot of each march, best first.')}</div></div></div>
-        ${rr && rr.joiners && rr.joiners.length ? ruleMarches(rr, 6, TYPES.map((t) => b.units[t] && b.units[t].h.n).filter(Boolean)) : b.top.map((x, i) => `<div style="display:grid;grid-template-columns:24px minmax(0,1fr) 62px;gap:8px;align-items:center;border-top:1px solid #3A2E1A;padding-top:7px"><div class="rank">${i + 1}</div><div><div class="jname">${esc(x.n)}${x.gain ? ` <span class="small" style="color:var(--ok)">+${x.gain}%</span>` : ''}</div><div class="jeff">${esc(skillText(x.n))}</div></div><div class="badge-ok" style="text-align:center;color:${x.tier === 'Top' ? 'var(--ok)' : 'var(--gold)'}">${tx(i < 6 ? 'Send' : 'Spare')}</div></div>`).join('') + `
+        ${rr && rr.joiners && rr.joiners.length ? ruleMarches(rr, 6, TYPES.map((t) => b.units[t] && b.units[t].h.n).filter(Boolean)) : b.top.map((x, i) => `<div style="display:grid;grid-template-columns:24px minmax(0,1fr) 62px;gap:8px;align-items:center;border-top:1px solid #3A2E1A;padding-top:7px"><div class="rank">${i + 1}</div>${withFace(x.n, `<div class="jname">${esc(x.n)}${x.gain ? ` <span class="small" style="color:var(--ok)">+${x.gain}%</span>` : ''}</div><div class="jeff">${esc(skillText(x.n))}</div>`)}<div class="badge-ok" style="text-align:center;color:${x.tier === 'Top' ? 'var(--ok)' : 'var(--gold)'}">${tx(i < 6 ? 'Send' : 'Spare')}</div></div>`).join('') + `
         <div class="small">${tx('Mia and Lynn are left out: only one copy counts in a rally and nobody controls who joins.')}</div>`}</section>
 `;
     }
@@ -3317,7 +3344,7 @@ const APP_VERSION = 'v2.2';
       const cr = ac && ac.r;
       const cRatio = ruleRatio(cr) || j.hq.joinRatio;
       return `${rulesBanner('joe')}<section class="card"><div class="card-title">${tx('Reinforce allies')}</div><div class="small">${tx('Your 6 marches: only the 1st hero of each march counts')}</div>
-        ${(j.reinforce.length ? j.reinforce.map((n, i) => `<div class="list-row"><div class="rank">${i + 1}</div><div><div class="jname">${esc(n)}</div><div class="jeff">${esc(skillText(n))}</div></div></div>`).join('') : `<div class="small">${tx('No defensive first-slot heroes in your roster: Sergey and Patrick are free options.')}</div>`)}
+        ${(j.reinforce.length ? j.reinforce.map((n, i) => `<div class="list-row"><div class="rank">${i + 1}</div>${withFace(n, `<div class="jname">${esc(n)}</div><div class="jeff">${esc(skillText(n))}</div>`)}</div>`).join('') : `<div class="small">${tx('No defensive first-slot heroes in your roster: Sergey and Patrick are free options.')}</div>`)}
         ${altPills(j.reinforceAlt)}${ratioBar(tx('Ratio'), j.cityRatio, 'var(--ok)')}${marchTroops(j.cityRatio)}</section>
         <section class="card red"><div class="card-title" style="color:#FECACA">${tx('Waves 10 &amp; 20 · HQ defense')}</div>
         <div class="label">${tx('HQ mode · set by your alliance')}</div>
@@ -3329,7 +3356,7 @@ const APP_VERSION = 'v2.2';
         <div class="small">${tx('The strongest player present provides the stats for the whole garrison. If you can, apply for Minister of Defense: +10% lethality.')}</div>
         <div class="label" style="color:#FECACA">${tx('If you join the HQ defense')}${cr ? ' · ' + RULE_SHORT[ac.k] : ''}</div>
         ${cr ? `${cr.joiners && cr.joiners.length ? ruleMarches(cr, 6) : ''}${ruleRatio(cr) ? ratioBar(tx('Alliance ratio'), cRatio, '#FECACA') : ''}${cr.max ? troopTiles(cRatio, cr.max, tx('Each march · {k} max {n}', { k: RULE_SHORT[ac.k], n: fmtN(cr.max) })) : ''}`
-    : `<div class="list-row"><div class="rank">1</div><div><div class="jname">${esc(j.hq.joinHero)} · ${WOS.ratioText(j.hq.joinRatio)}</div><div class="jeff">${esc(skillText(j.hq.joinHero))}</div></div></div>
+    : `<div class="list-row"><div class="rank">1</div>${withFace(j.hq.joinHero, `<div class="jname">${esc(j.hq.joinHero)} · ${WOS.ratioText(j.hq.joinRatio)}</div><div class="jeff">${esc(skillText(j.hq.joinHero))}</div>`)}</div>
         ${altPills(j.hq.joinAlt)}`}
         ${full ? `<div class="card warm"><div class="note">${tx('<b>Works only if everyone sends 100% marksmen</b>, leader included. Infantry acts first and takes the first kills: one infantry march splits the points unfairly.')}</div></div><div class="small">${tx('Don\'t use Sergey or Patrick in the 1st slot here: this needs damage, not defense.')}</div>` : ''}
         </section>`;
@@ -3337,7 +3364,7 @@ const APP_VERSION = 'v2.2';
     if (S.ftab === 'arena') {
       const a = cached(tag + '-arena', () => WOS.optimizeArena(acc));
       if (!a) return noHeroes();
-      const slot = (u, pos) => `<div class="arena-slot"><div class="small" style="font-weight:700;color:${pos.indexOf('1') === 0 ? 'var(--gold)' : 'var(--muted)'}">${tx('POS.')} ${pos}</div>${ticon(u.h.t)}<div style="font-size:13px;font-weight:600">${esc(u.h.n)}</div><div class="small">${levelLabel(u.st, u.sp || 0)}</div>${u.set ? `<div class="tag" style="color:${u.set === 'A' ? 'var(--gold)' : 'var(--soft)'}">${tx('Gear {k}', { k: u.set })}</div>` : ''}</div>`;
+      const slot = (u, pos) => `<div class="arena-slot"><div class="small" style="font-weight:700;color:${pos.indexOf('1') === 0 ? 'var(--gold)' : 'var(--muted)'}">${tx('POS.')} ${pos}</div>${face(u.h.n, 'big')}<div style="font-size:13px;font-weight:600">${esc(u.h.n)}</div><div class="small">${levelLabel(u.st, u.sp || 0)}</div>${u.set ? `<div class="tag" style="color:${u.set === 'A' ? 'var(--gold)' : 'var(--soft)'}">${tx('Gear {k}', { k: u.set })}</div>` : ''}</div>`;
       const f = a.front;
       const b = a.back;
       return `<section class="card"><div class="card-head"><div class="card-title">${tx('Arena lineup')}</div><div class="small">${tx('Exploration skills')}</div></div>
@@ -3438,7 +3465,7 @@ const APP_VERSION = 'v2.2';
     return block('Attack', 'atk') + block('Defense', 'def') + plan;
   }
   function planHeroes(p) {
-    const row = (t, i) => `${ticon(t)}<div><b>${esc(p.now.atk.heroes[i] || '—')}</b><i>${p.now.second.atk[t] ? tx('2nd {name}', { name: esc(p.now.second.atk[t]) }) : ''}</i></div><div><b>${esc(p.now.def.heroes[i] || '—')}</b><i>${p.now.second.def[t] ? tx('2nd {name}', { name: esc(p.now.second.def[t]) }) : ''}</i></div>`;
+    const row = (t, i) => `${ticon(t)}${withFace(p.now.atk.heroes[i], `<b>${esc(p.now.atk.heroes[i] || '—')}</b><i>${p.now.second.atk[t] ? tx('2nd {name}', { name: esc(p.now.second.atk[t]) }) : ''}</i>`, 'tiny')}${withFace(p.now.def.heroes[i], `<b>${esc(p.now.def.heroes[i] || '—')}</b><i>${p.now.second.def[t] ? tx('2nd {name}', { name: esc(p.now.second.def[t]) }) : ''}</i>`, 'tiny')}`;
     const fut = p.steps.filter((s) => s.g > p.gen);
     return `<section class="card"><div class="card-head"><div class="card-title">${tx('Now')}</div><span class="small">${tx('best · 2nd')}</span></div>
       <div class="pnow"><div></div><div class="label">${tx('Attack')}</div><div class="label">${tx('Defense')}</div>${TYPES.map(row).join('')}</div></section>
@@ -3474,11 +3501,11 @@ const APP_VERSION = 'v2.2';
       s.picks.forEach((x, i) => {
         const main = i === 0;
         const w = main ? role(s, x.n) : (x.src === 'wheel' ? tx('Lucky Wheel hero, kept low.') : role(s, x.n));
-        rows.push(`<div class="pstep${main ? '' : ' minor'}"><div class="pgen">${gl(s.g)}</div><div style="min-width:0"><div class="pt">${esc(x.n)} → ${lvText(x, s.g === p.gen ? cur[x.n] : null)}</div><div class="pw">${w}</div>${main ? stretch(s) : ''}</div>${main ? gainCell(s.gain) : ''}</div>`);
+        rows.push(`<div class="pstep${main ? '' : ' minor'}"><div class="pl"><div class="pgen">${gl(s.g)}</div>${face(x.n)}</div><div style="min-width:0;flex:1"><div class="pt">${esc(x.n)} → ${lvText(x, s.g === p.gen ? cur[x.n] : null)}</div><div class="pw">${w}</div>${main ? stretch(s) : ''}</div>${main ? gainCell(s.gain) : ''}</div>`);
       });
     });
     (p.nowUps || []).forEach((x) => {
-      rows.push(`<div class="pstep"><div class="pgen">${tx('NOW')}</div><div style="min-width:0"><div class="pt">${esc(x.n)} → ${lvText(x, cur[x.n])}</div><div class="pw">${x.lasts ? tx('Still in your formations next gen.') : tx('Only until next gen.')}</div></div>${gainCell(x.gain)}</div>`);
+      rows.push(`<div class="pstep"><div class="pl"><div class="pgen">${tx('NOW')}</div>${face(x.n)}</div><div style="min-width:0;flex:1"><div class="pt">${esc(x.n)} → ${lvText(x, cur[x.n])}</div><div class="pw">${x.lasts ? tx('Still in your formations next gen.') : tx('Only until next gen.')}</div></div>${gainCell(x.gain)}</div>`);
     });
     // heroes you use now that the plan replaces: keep them as they are
     const keep = [];
@@ -3486,7 +3513,7 @@ const APP_VERSION = 'v2.2';
       const n = p.now.atk.heroes[i] || p.now.def.heroes[i];
       if (!n || p.steps.some((s) => s.g === p.gen && s.picks.some((x) => x.n === n))) return;
       const repl = p.steps.find((s) => s.g > p.gen && s.atk.heroes[i] !== n && s.def.heroes[i] !== n && s.picks.some((x) => x.n === s.atk.heroes[i] || x.n === s.def.heroes[i]));
-      if (repl) keep.push(`<div class="pstep"><div class="pgen">${tx('NOW')}</div><div style="min-width:0"><div class="pt">${tx('Keep {name}, save', { name: esc(n) })}</div><div class="pw">${tx('Replaced in Gen {g}.', { g: repl.g })}</div></div></div>`);
+      if (repl) keep.push(`<div class="pstep"><div class="pl"><div class="pgen">${tx('NOW')}</div>${face(n)}</div><div style="min-width:0;flex:1"><div class="pt">${tx('Keep {name}, save', { name: esc(n) })}</div><div class="pw">${tx('Replaced in Gen {g}.', { g: repl.g })}</div></div></div>`);
     });
     const skip = p.skip.length ? `<div class="pstep minor"><div class="pgen" style="color:var(--muted)">${tx('SKIP')}</div><div style="min-width:0"><div class="pt" style="color:var(--muted)">${p.skip.map(esc).join(' · ')}</div><div class="pw">${tx('Not in your plan.')}</div></div></div>` : '';
     const nowRows = rows.filter((r) => r.indexOf(`<div class="pgen">${tx('NOW')}</div>`) >= 0);
@@ -3638,7 +3665,7 @@ const APP_VERSION = 'v2.2';
   }
   function squadHtml(sq) {
     if (!sq) return `<div class="small">${tx('Nobody has entered heroes yet.')}</div>`;
-    return `${sq.heroes.map((h) => `<div style="display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:8px;align-items:center"><div style="width:6px;height:22px;border-radius:3px;background:var(--${h.t})"></div><div style="font-size:13px;font-weight:600">${esc(h.n)}</div><div class="small">${esc(h.meta)}</div></div>`).join('')}
+    return `${sq.heroes.map((h) => `<div style="display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center">${face(h.n, 'tiny') || '<div></div>'}<div style="font-size:13px;font-weight:600">${esc(h.n)}</div><div class="small">${esc(h.meta)}</div></div>`).join('')}
       ${closeAltsHtml(sq.closeAlts)}
       ${ratioBar(tx('Ratio'), sq.ratio, 'var(--ok)')}${sq.ratio2 ? ratioBar(tx('Alternative'), sq.ratio2, 'var(--muted)') : ''}
       <div class="label">${tx('Top 4 joiners')}</div>
@@ -3725,7 +3752,7 @@ const APP_VERSION = 'v2.2';
     });
     while (out.length < n) out.push({ n: null, ok: false });
     return out.map((x, i) => `<div style="display:grid;grid-template-columns:24px minmax(0,1fr) 72px;gap:8px;align-items:center;border-top:1px solid #3A2E1A;padding-top:7px"><div class="rank">${i + 1}</div><div style="min-width:0">${x.ok
-      ? `<div class="jname">${esc(x.n)}</div><div class="jeff">${esc(skillText(x.n))}</div>`
+      ? withFace(x.n, `<div class="jname">${esc(x.n)}</div><div class="jeff">${esc(skillText(x.n))}</div>`)
       : `<div class="jname" style="color:var(--muted)">${tx('List over')}</div><div class="jeff" style="color:var(--gold)">${tx('Send without heroes, troops only')}</div>`}</div>
       <div class="badge-ok" style="text-align:center;color:${x.ok ? 'var(--ok)' : 'var(--muted)'};border-color:${x.ok ? 'var(--ok)' : '#3A2E1A'}">${tx(x.ok ? 'Send' : 'Troops')}</div></div>`).join('')
       + (skipped.length ? `<div class="small" style="color:var(--gold)">${skipped.map((x) => (x.busy ? tx('{name} · leads your rally', { name: esc(x.n) }) : tx('{name} · you don\'t have it', { name: esc(x.n) }))).join(' · ')}: ${tx('skipped, the next one in the list takes its place.')}</div>` : '');
@@ -3798,7 +3825,7 @@ const APP_VERSION = 'v2.2';
           const pick = cand.filter((n) => r.joiners.indexOf(n) < 0 && st.own(n) > 0 && (cj || st.avg(n) >= 5)).slice(0, 3);
           if (pick.length) {
             sug = `<div class="rsug"><div class="small" style="color:var(--ice);font-weight:700">${tx(cj ? (defMode ? 'SUGGESTED DEFENSIVE JOINERS' : 'SUGGESTED JOINERS · FULL MARKSMEN') : 'SUGGESTED FOR YOUR GEN {g} MEMBERS', { g: st.gen })}</div>
-            ${pick.map((n) => `<div class="rsg"><div><b>${esc(n)}</b> <span class="small">${cj ? esc(skillText(n)) : tx('+{p}% damage', { p: Math.round(st.avg(n)) })} · ${tx('{a}/{b} members', { a: st.own(n), b: st.n })}</span></div><button class="btn sm" style="width:auto;padding:6px 10px;color:var(--bg);background:var(--ice)" data-act="rule-sug" data-v="${target}|${esc(n)}">+ ${tx('Add')}</button></div>`).join('')}</div>`;
+            ${pick.map((n) => `<div class="rsg">${face(n, 'tiny')}<div style="flex:1;min-width:0"><b>${esc(n)}</b> <span class="small">${cj ? esc(skillText(n)) : tx('+{p}% damage', { p: Math.round(st.avg(n)) })} · ${tx('{a}/{b} members', { a: st.own(n), b: st.n })}</span></div><button class="btn sm" style="width:auto;padding:6px 10px;color:var(--bg);background:var(--ice)" data-act="rule-sug" data-v="${target}|${esc(n)}">+ ${tx('Add')}</button></div>`).join('')}</div>`;
           }
         }
         return `<div class="pills">${r.joiners.map((n, i) => `<button class="pill" style="color:var(--gold);border-color:#5A4A1A" data-act="rule-rm" data-v="${target}.${i}" aria-label="${tx('Remove')} ${esc(n)}">${i + 1} ${esc(n)}${st ? ` <span style="color:var(--muted)">${st.own(n)}/${st.n}</span>` : ''} ×</button>`).join('')}</div>
