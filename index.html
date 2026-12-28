@@ -2401,7 +2401,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     // never suggest a spend that is not worth it: drop every hero without whom no formation of the plan, in his gen or
     // later, loses more than 3% (the model's error). The Lucky Wheel hero stays in at the low level.
     const evalStep = (i) => evalAt(withHeroes(heroesAt(i), best.steps[i].g));
-    const worse = (e, ref) => e.atk.k < ref.atk.k * 0.97 || e.def.k < ref.def.k * 0.97;
+    // A main hero no longer used in the next gen must give at least 10%, or the resources are better saved.
+    const worse = (e, ref, min) => e.atk.k < ref.atk.k * (1 - min) || e.def.k < ref.def.k * (1 - min);
     best.steps.forEach((s, i) => {
       s.picks.slice().forEach((x) => {
         const lw = rules.wheel && HERO_SRC[s.g] && HERO_SRC[s.g].lw === x.n;
@@ -2409,10 +2410,11 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         const all = s.all;
         const low = lw && rules.picks[1] ? { n: x.n, lv: rules.picks[1], main: false } : null;
         s.all = all.filter((y) => y !== x).concat(low ? [low] : []);
+        const brief = x.main && best.steps[i + 1] && !usedIn(best.steps[i + 1].e, x.n);
         const es = [];
         for (let j = i; j < best.steps.length; j++) {
           const e = evalStep(j);
-          if (worse(e, best.steps[j].e)) { s.all = all; return; }
+          if (worse(e, best.steps[j].e, brief && j === i ? 0.1 : 0.03)) { s.all = all; return; }
           es.push(e);
         }
         es.forEach((e, k) => { best.steps[i + k].e = e; });
@@ -2651,7 +2653,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.1';
+const APP_VERSION = 'v3.2';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
