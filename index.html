@@ -6,7 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>WOS TOP</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F1A30' stroke='%237DD3FC' stroke-width='6'/%3E%3Ctext x='50' y='64' font-size='40' text-anchor='middle' fill='%23F59E0B' font-family='Arial' font-weight='bold'%3EWT%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Your best formation in seconds">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WOS TOP">
+<meta property="og:title" content="WOS TOP">
+<meta property="og:description" content="Your best formation in seconds">
+<meta property="og:url" content="https://mgames-app.github.io/t-wos/">
+<meta property="og:image" content="https://mgames-app.github.io/t-wos/img/app/cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WOS TOP: your best formation in seconds">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="64x64" href="img/app/favicon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0A1020">
@@ -33,6 +45,8 @@ button, input, select { font: inherit; color: inherit; }
 
 header.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #1E2A44; position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo-sm { width: 36px; height: 36px; flex: none; border-radius: 10px; }
+.loglogo { width: 112px; height: 112px; border-radius: 24px; }
 .brand-name { font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 0.06em; line-height: 1; white-space: nowrap; }
 .brand-name span { color: var(--ember); }
 .brand-sub { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -474,7 +488,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
   .card:not(.arena) > .grid3 > .ht { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 9px; row-gap: 5px; padding: 5px 4px 4px 7px; align-items: center; } .card:not(.arena) > .grid3 > .ht .face { --fs: 38px; grid-row: 1; margin: 0; border-radius: 9px; } .card:not(.arena) > .grid3 > .ht .face > img + i { width: 18px; height: 18px; } .card:not(.arena) > .grid3 > .ht .face > i .ic { width: 15px; height: 15px; } .card:not(.arena) > .grid3 > .ht > span { grid-row: 1; grid-column: 2; text-align: left; line-height: 1.3; } .card:not(.arena) > .grid3 > .ht .lvl { white-space: normal; display: block; } .card:not(.arena) > .grid3 > .ht .lvl .ic.s ~ .ic.s { margin-left: 0; } .card:not(.arena) > .grid3 > .ht .lvl .ic.s ~ .ic.s::before { content: ""; } .card:not(.arena) > .grid3 > .ht > b { grid-column: 1 / 3; margin-left: -3px; font-size: 13.5px; } .card:not(.arena) > .grid3 > .ht strong { grid-column: 1 / 3; margin-left: -3px; font-size: 17px; line-height: 1; } .card:not(.arena) > .grid3 > .ht .gbadge { right: auto; left: 3px; top: 2px; background: var(--bg); z-index: 1; } .card.fm { padding: 5px 10px; gap: 5px; } .fmj { padding-top: 4px; } .login { gap: 4px !important; } #plan-body .prr { min-height: 0; } #plan-body .card { gap: 2px; } #rules-card .rsugs button { gap: 2px; padding: 3px 2px; }
   .jrow .face { --fs: 34px; } .jrow > div { gap: 4px; line-height: 1.1; } .arena .face.big { --fs: 44px; } .arena .ht { padding: 4px; } .arena .ht .face { margin-bottom: 3px; }
   .hc-t .face.big { --fs: 38px; } .hc-t { padding: 3px 2px 2px; gap: 1px; } .hc-b select { min-height: 38px; } .hc-n { min-height: 39px; } .hc-t .face > img + i { width: 20px; height: 20px; } .hc-t .face > i .ic { width: 17px; height: 17px; }
-  .mgrid > div { min-height: 44px; padding: 3px 5px; } .mgrid .face { --fs: 34px; } .rs-head { min-height: 40px; }
+  .mgrid > div { min-height: 44px; padding: 3px 5px; } .mgrid .face { --fs: 34px; } .rs-head { min-height: 40px; } .loglogo { width: 72px; height: 72px; border-radius: 16px; }
   .ux-big .gear-cell select, .ux-big .gear-cell input { min-height: 34px; } .steps button { min-height: 40px; } .fmh .face { --fs: 36px; }
   .acts { gap: 5px; } .acts > * { min-height: 40px; } .ux-big .acts .btn { min-height: 40px; } .cfr .seg button { min-height: 34px !important; } .cft .in, .cfx { min-height: 40px !important; } .cfg { gap: 5px; }
   .steps button { min-height: 36px; } .rs-cur { padding: 5px 12px 3px; } .rs-body .bgrid .in.mini, .rs-body .bufft .in, .rs-body .optr .in { min-height: 36px; } .rs-body .buffs .in { min-height: 34px; } .buffs .rs-check { min-height: 32px; } .stat { gap: 3px; } .rs-body { gap: 6px; padding-bottom: 6px; } .rs-send .left { display: none; } .rs-send { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); padding: 4px 14px; } .rs-send .btn { min-height: 42px; } .gemw { min-height: 32px; } .rolegrid .pill { min-height: 38px !important; } .rolegrid { gap: 5px; }
@@ -2378,7 +2392,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v2.5';
+const APP_VERSION = 'v2.6';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
@@ -2979,7 +2993,7 @@ const PAYOFF = 'Your best formation in seconds';
 
   function header() {
     const sub = S.session ? `${esc(S.session.user)}${S.session.state ? ' · ' + tx('State') + ' ' + esc(S.session.state) : ''}${S.session.alliance ? ' [' + esc(S.session.alliance) + ']' : ''}` : tx('unofficial fan tool');
-    return `<header class="top"><div class="brand"><div style="min-width:0"><div class="brand-name">WOS <span>TOP</span> <small class="ver">${APP_VERSION}</small></div><div class="brand-sub">${sub}</div></div></div>
+    return `<header class="top"><div class="brand"><img class="logo-sm" src="img/app/logo-small.webp" width="36" height="36" alt=""><div style="min-width:0"><div class="brand-name">WOS <span>TOP</span> <small class="ver">${APP_VERSION}</small></div><div class="brand-sub">${sub}</div></div></div>
       <div class="row"><select class="chip lang-sel" data-lang aria-label="Language">${LANGS.map(([k, l]) => `<option value="${k}"${LANG === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${S.session ? `<button class="chip chip-btn icon-btn" data-act="logout" title="${tx('Log out')}" aria-label="${tx('Log out')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>` : ''}</div>${updateRow()}</header>`;
   }
   // Role column may hold R5, Super or both ("R5, Super")
@@ -3010,6 +3024,7 @@ const PAYOFF = 'Your best formation in seconds';
     }
     return `${header()}<main class="login">
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:10px">
+        <img class="loglogo" src="img/app/logo.webp" width="112" height="112" alt="">
         <div class="h-font" style="font-size:44px;line-height:1;letter-spacing:.04em">WOS <span style="color:var(--ember)">TOP</span></div>
         <div style="font-size:16px;font-weight:600">${PAYOFF}</div>
       </div>
