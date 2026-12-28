@@ -1,7 +1,7 @@
 {
-  "name": "WOS-TOP BIACHES",
-  "short_name": "WOS-TOP",
-  "description": "Whiteout Survival formation lab",
+  "name": "WOS TOP",
+  "short_name": "WOS TOP",
+  "description": "Your best formation in seconds",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
