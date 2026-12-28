@@ -1004,7 +1004,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     const gen = account.gen || 1;
     const key = [gen, kind, enemyMode, JSON.stringify(account.troops || {}), JSON.stringify(account.bonus || {})].join('|');
     if (!(key in META_ENEMY)) {
-      const r = optimizeBattle(metaAccount(account), { mode: enemyMode, kind });
+      const r = optimizeBattle(metaAccount(account), { mode: enemyMode, kind, anySet: true });
       META_ENEMY[key] = r ? { units: r.units, ratio: r.ratio, joiners: kind === 'rally' && r.joiners ? (Array.isArray(r.joiners) ? r.joiners : (r.joiners.chosen || [])) : [] } : null;
     }
     return META_ENEMY[key];
@@ -1071,13 +1071,15 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
   // (Blanchette, Hervor, Hank, Bertha) are a third multiplier from Gen 10.
   // Defense: Patrick (Health +25%) first, Sergey (damage taken -20%) second (Bahiti / Lumak Bokan are the same
   // effect); Norah again for infantry + marksmen garrisons. Guides say "do not send other heroes" to a garrison:
-  // offensive joiners are kept out of the defense sets even where the model would like them.
+  // offensive joiners are kept out of the defense sets even where the model would like them. Never more than 2 equal
+  // joiners in defense (project owner, Dec 2026): 3-4 Patrick are not suggested, whatever the model says.
   const DMG_J = ['Jessie', 'Jasser', 'Jeronimo'];
   const RED_J = ['Sergey', 'Bahiti', 'Lumak Bokan'];
   const LETH_J = ['Blanchette', 'Hervor', 'Hank', 'Bertha'];
   const ATK_J = ['Seo-yoon', 'Bradley', 'Magnus', 'Rufus', 'Viveca'];
   function availableJ(list, gen) { return list.filter((n) => { const h = hero(n); return h && (h.r !== 'L' || h.g <= gen); }); }
-  function communityJoinerSets(mode, gen) {
+  // anySet = the typical enemy keeps the 3-4 equal sets, so the attack is still prepared for the toughest garrison
+  function communityJoinerSets(mode, gen, anySet) {
     const lethJ = availableJ(LETH_J, gen);
     if (mode === 'attack') {
       const sets = [
@@ -1095,12 +1097,13 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     }
     return [
       { k: 'hp2red2', j: ['Patrick', 'Patrick', 'R', 'R'] },
-      { k: 'hp4', j: ['Patrick', 'Patrick', 'Patrick', 'Patrick'] },
-      { k: 'hp3red1', j: ['Patrick', 'Patrick', 'Patrick', 'R'] },
       { k: 'hp2red1norah', j: ['Patrick', 'Patrick', 'R', 'Norah'] },
       { k: 'hp1red1norah2', j: ['Patrick', 'R', 'Norah', 'Norah'] },
+    ].concat(!anySet ? [] : [
+      { k: 'hp4', j: ['Patrick', 'Patrick', 'Patrick', 'Patrick'] },
+      { k: 'hp3red1', j: ['Patrick', 'Patrick', 'Patrick', 'R'] },
       { k: 'norah3hp1', j: ['Norah', 'Norah', 'Norah', 'Patrick'] },
-    ];
+    ]);
   }
   // display names: equivalent joiners spread over the heroes players actually have (Jessie, Jasser, Jeronimo…)
   function namedJoiners(j) {
@@ -1108,8 +1111,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     return j.map((x) => (x === 'D' ? DMG_J[d++ % DMG_J.length] : (x === 'R' ? RED_J[r++ % RED_J.length] : x)));
   }
   function simJoiners(j) { return j.map((x) => (x === 'D' ? 'Jessie' : (x === 'R' ? 'Sergey' : x))); }
-  function pickCommunityJoiners(evalFn, mode, gen) {
-    const sets = communityJoinerSets(mode, gen).map((st) => ({ st, sc: evalFn(simJoiners(st.j)) })).sort((a, b) => b.sc - a.sc);
+  function pickCommunityJoiners(evalFn, mode, gen, anySet) {
+    const sets = communityJoinerSets(mode, gen, anySet).map((st) => ({ st, sc: evalFn(simJoiners(st.j)) })).sort((a, b) => b.sc - a.sc);
     const top = sets[0];
     const chosen = namedJoiners(top.st.j);
     const alts = mode === 'attack'
@@ -1239,7 +1242,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       // fine ratio search for the best 6 (lineup, set) pairs. Picking the joiners after the lineup missed the best
       // garrison in 4 of 12 profile tests (e.g. 2 Patrick + Sergey + Norah needs Gatot/Sonya at 65/20/15); this
       // search matched an exhaustive one (all lineups x sets x full grid) in 12 of 12, at ~3-4x the time
-      const sets = communityJoinerSets(mode, gen).map((st) => ({ st, list: simJoiners(st.j) }));
+      const sets = communityJoinerSets(mode, gen, opts.anySet).map((st) => ({ st, list: simJoiners(st.j) }));
       const trials = [];
       cand.forEach((x) => sets.forEach((s) => {
         let b = null;
@@ -1261,7 +1264,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
         fineAll.push(fb);
         if (!tb || fb.sc > tb.sc) tb = fb;
       });
-      const jn = pickCommunityJoiners((list) => run(tb.x.units, tb.r, list).score, mode, gen);
+      const jn = pickCommunityJoiners((list) => run(tb.x.units, tb.r, list).score, mode, gen, opts.anySet);
       best = { x: tb.x, r: tb.r, res: run(tb.x.units, tb.r, []), joiners: jn, total: jn.score };
     }
     if (!best) finalists.forEach((x) => {
@@ -1276,7 +1279,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       } else if (pool) {
         // community joiner sets; the ratio is re-checked with each set (Norah wants few lancers)
         grid.filter((r) => Math.abs(r.inf - x.r0.inf) <= 10 && Math.abs(r.lan - x.r0.lan) <= 10).forEach((r) => {
-          const jn = pickCommunityJoiners((list) => run(x.units, r, list).score, mode, gen);
+          const jn = pickCommunityJoiners((list) => run(x.units, r, list).score, mode, gen, opts.anySet);
           if (!fb.joiners || jn.score > fb.joiners.score) { fb.joiners = jn; fb.r = r; fb.res = run(x.units, r, []); }
         });
         fb.total = fb.joiners.score;
@@ -1361,7 +1364,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
     if (fineAll) {
       const fk = TYPES.map((t) => (best.x.c[t] && best.x.c[t].h ? best.x.c[t].h.n : '')).join('/');
       fineAll.filter((f) => TYPES.map((t) => (f.x.c[t] && f.x.c[t].h ? f.x.c[t].h.n : '')).join('/') !== fk).forEach((f) => {
-        const jn = pickCommunityJoiners((list) => run(f.x.units, f.r, list).score, mode, gen);
+        const jn = pickCommunityJoiners((list) => run(f.x.units, f.r, list).score, mode, gen, opts.anySet);
         if (!alt || jn.score > alt.score) alt = { units: f.x.units, ratio: f.r, joiners: jn.chosen, score: jn.score };
       });
       if (alt) alt.gap = final.score !== 0 ? Math.round(Math.max(0, (final.score - alt.score) / Math.abs(final.score)) * 1000) / 10 : 0;
@@ -2394,7 +2397,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v2.7';
+const APP_VERSION = 'v2.8';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
@@ -2836,16 +2839,7 @@ const PAYOFF = 'Your best formation in seconds';
     if (S.infoFrom && S.infoFrom.isConnected) S.infoFrom.focus({ preventScroll: true });
     trackNav();
   }
-  function splitTroops(r, n) {
-    const q = {};
-    TYPES.forEach((t) => { q[t] = Math.round(n * r[t] / 100); });
-    const top = TYPES.reduce((x, t) => (r[t] > r[x] ? t : x), 'inf');
-    q[top] += n - q.inf - q.lan - q.mar;
-    return q;
-  }
-  // formations of one screen: heroes in the order infantry, lancers, marksmen, each with the troops to send
-  function marchOf(r, max) { const n = max ? num(max, 0) : marchTotal(); return !n || (S.fmode === 'meta' && !max) ? null : { n, q: splitTroops(r, n) }; }
-  const marchNote = (m) => (m ? `<div class="rs-hint cap">${tx('Troops to send with a march of {n}', { n: fmtN(m.n) })}</div>` : '');
+  // formations of one screen: heroes in the order infantry, lancers, marksmen
   function metaBar(gen) {
     return `<div class="metabar"><b>${tx('Gen {g} meta, not your account', { g: gen })}</b>${infoBtn('meta', 'Meta Gen ' + gen, tx('<b>This is not your account.</b> It\'s the Gen {g} meta: every hero available in Gen {g} at 5★ and SW 10, with max gear, using your troops and bonuses. Switch to <b>My account</b> for your own formation.', { g: gen }))}<button type="button" class="linebtn" data-act="fmode" data-v="mine">‹ ${tx('My account')}</button></div>`;
   }
@@ -2855,12 +2849,11 @@ const PAYOFF = 'Your best formation in seconds';
   }
   const skillLines = (names) => names.map((n) => `<b>${esc(n)}</b>: ${esc(skillText(n))}`).join('<br>');
   function bearView(b, ar, rr, ratio) {
-    const m = marchOf(ratio, rr && rr.max);
     const own = rr && rr.joiners && rr.joiners.length;
     const spare = b.top.slice(6).map((x) => esc(x.n) + (x.gain ? ` +${x.gain}%` : ''));
     const seg = `<div class="seg mini2"><button type="button" class="${S.bearTab !== 'test' ? 'on' : ''}" data-act="bear-tab" data-v="safe">${tx('Safe')}</button><button type="button" class="${S.bearTab === 'test' ? 'on' : ''}" data-act="bear-tab" data-v="test">${tx('Test')}</button></div>`;
     return `${rulesBanner('bear')}<section class="card"><div class="card-head"><div class="ftitle">${tx('Open your rally')}</div>${seg}</div>
-        ${heroTiles(b.units, m && m.q, () => 'A')}${ratioLine(ratio)}${rr && rr.max ? `<div class="rs-hint cap">${tx('Each march · {k} max {n}', { k: RULE_SHORT[ar.k], n: fmtN(rr.max) })}</div>` : marchNote(m)}
+        ${heroTiles(b.units, () => 'A')}${ratioLine(ratio)}${rr && rr.max ? `<div class="rs-hint cap">${tx('Each march · {k} max {n}', { k: RULE_SHORT[ar.k], n: fmtN(rr.max) })}</div>` : ''}
         ${b.rallyJoiners ? `<div class="cap2"><b>${tx('Ideal joiners in your rally')}:</b> ${countList(b.rallyJoiners).map((x) => esc(x.n) + (x.c > 1 ? ' ×' + x.c : '')).join(', ')}</div>` : ''}</section>
       <section class="card warm"><div class="card-head"><div class="ftitle">${tx('Your 6 marches')}</div><span class="rs-hint">${own ? tx('alliance order') : spare.length ? `${tx('Spare')}: ${spare.join(', ')}` : ''}</span></div>
         ${own ? ruleMarches(rr, 6, TYPES.map((t) => b.units[t] && b.units[t].h.n).filter(Boolean)) : marchGrid(b.top.slice(0, 6).map((x) => ({ n: x.n, s: x.gain ? `+${x.gain}%` : '', c: 'var(--ok)' })))}</section>
@@ -2870,19 +2863,17 @@ const PAYOFF = 'Your best formation in seconds';
     const hq = S.joePart === 'hq';
     const part = `<div class="seg" style="grid-template-columns:1fr 1fr">${[['', 'Reinforce allies'], ['hq', 'HQ defense']].map(([k, l]) => `<button type="button" class="${hq === !!k ? 'on' : ''}" aria-pressed="${hq === !!k}" data-act="joe-part" data-v="${k}">${tx(l)}</button>`).join('')}</div>`;
     const alt = (l) => (l && l.length ? `<div class="cap2"><b>${tx('If missing:')}</b> ${l.map(esc).join(', ')}</div>` : '');
-    const m = marchOf(j.cityRatio);
-    const nums = (q) => `<div class="tnum">${TYPES.map((t) => `<div><span>${TYPE_NAME[t]}</span><b style="color:var(--${t})">${fmtN(q[t])}</b></div>`).join('')}</div>`;
     const row = (label, r) => `<div class="wline"><span>${label}</span>${ratioLine(r)}</div>`;
     const how = `<b style="color:var(--gold)">${tx('Not verified with reports')}</b><br><br>${hq ? `${ic('gearA', 's')} A = ${tx('Gear {k}', { k: 'A' })}<br><br>` : ''}`;
     const body = !hq ? `<section class="card"><div class="ftitle">${tx('Your 6 marches')}</div><div class="rs-hint cap">${tx('only the 1st hero of each march counts')}</div>
         ${j.reinforce.length ? marchGrid(j.reinforce.map((n) => ({ n, s: esc(skillText(n)) }))) : `<div class="rs-hint">${tx('No defensive first-slot heroes in your roster: Sergey and Patrick are free options.')}</div>`}
-        ${alt(j.reinforceAlt)}${ratioLine(j.cityRatio)}${marchNote(m)}${m ? nums(m.q) : ''}</section>`
+        ${alt(j.reinforceAlt)}${ratioLine(j.cityRatio)}</section>`
       : `<section class="card red"><div class="lab-i"><div class="seg" style="flex:1;grid-template-columns:1fr 1fr"><button type="button" class="${!full ? 'on' : ''}" data-act="joe" data-v="standard">${tx('Standard')}</button><button type="button" class="${full ? 'on' : ''}" data-act="joe" data-v="full">${tx('Full marksmen')}</button></div></div>
         ${full ? `<div class="cap2 warn">${tx('<b>Works only if everyone sends 100% marksmen</b>, leader included. Infantry acts first and takes the first kills: one infantry march splits the points unfairly.').replace(/(<\/b>[^.]*\.).*$/, '$1')}</div>` : ''}
-        <div class="rs-lab">${tx('If you lead the defense')}</div>${heroTiles(j.hq.units || {}, null, () => 'A')}
+        <div class="rs-lab">${tx('If you lead the defense')}</div>${heroTiles(j.hq.units || {}, () => 'A')}
         ${row(tx('Wave {n}', { n: 10 }), j.hq.w10)}${row(tx('Wave {n}', { n: 20 }), j.hq.w20)}
         <div class="rs-lab">${tx('If you join the HQ defense')}${cr ? ' · ' + RULE_SHORT[ac.k] : ''}</div>
-        ${cr ? `${cr.joiners && cr.joiners.length ? ruleMarches(cr, 6) : ''}${ruleRatio(cr) ? row(tx('Alliance ratio'), cRatio) : ''}${cr.max ? `<div class="rs-hint cap">${tx('Each march · {k} max {n}', { k: RULE_SHORT[ac.k], n: fmtN(cr.max) })}</div>${nums(splitTroops(cRatio, num(cr.max, 0)))}` : ''}`
+        ${cr ? `${cr.joiners && cr.joiners.length ? ruleMarches(cr, 6) : ''}${ruleRatio(cr) ? row(tx('Alliance ratio'), cRatio) : ratioLine(cRatio)}${cr.max ? `<div class="rs-hint cap">${tx('Each march · {k} max {n}', { k: RULE_SHORT[ac.k], n: fmtN(cr.max) })}</div>` : ''}`
         : `<div class="wf">${face(j.hq.joinHero)}<div><b>${esc(j.hq.joinHero)} · ${WOS.ratioText(j.hq.joinRatio)}</b><div class="rs-hint">${esc(skillText(j.hq.joinHero))}</div></div></div>${alt(j.hq.joinAlt)}`}</section>`;
     const text = !hq ? how + tx('Your 6 marches: only the 1st hero of each march counts')
       : `${how}${tx('HQ mode · set by your alliance')}. ${tx('Switch to full marksmen when infantry can no longer clear wave 20.')}<br><br>${tx('The strongest player present provides the stats for the whole garrison. If you can, apply for Minister of Defense: +10% lethality.')}${full ? `<br><br>${tx('<b>Works only if everyone sends 100% marksmen</b>, leader included. Infantry acts first and takes the first kills: one infantry march splits the points unfairly.')}<br><br>${tx('Don\'t use Sergey or Patrick in the 1st slot here: this needs damage, not defense.')}` : ''}`;
@@ -3067,7 +3058,6 @@ const PAYOFF = 'Your best formation in seconds';
     const p = S.profile;
     const has = (v) => v !== '' && v != null;
     const spend = (SPEND.find((x) => x[0] === p.spend) || SPEND[1])[1];
-    const march = marchTotal();
     const all = TYPES.reduce((a, t) => a.concat(['atk', 'def', 'leth', 'hp'].map((k) => p.bonus[t][k])), []);
     const nb = all.filter(has).length;
     const known = !!autoGen() || !!p.genManual;
@@ -3075,7 +3065,7 @@ const PAYOFF = 'Your best formation in seconds';
     return [
       { k: 'gen', title: tx('Generation'), done: known, sum: known ? `Gen ${currentGen()}${Number.isFinite(days) ? ' · ' + tx('next in {n} days', { n: days }) : ''}` : tx('Choose your Gen') },
       { k: 'style', title: tx('Play style'), done: p.roles.length > 0, sum: `${tx('Spending')}: ${tx(spend)} · ${p.roles.length ? tx('activities: {n}', { n: p.roles.length }) : tx('choose what you do in game')}` },
-      { k: 'troops', title: tx('Troops and march'), done: true, sum: TYPES.map((t) => p.troops[t].tier).join(' / ') + (march ? ' · ' + tx('march {n}', { n: fmtN(march) }) : '') },
+      { k: 'troops', title: tx('Troops'), done: true, sum: TYPES.map((t) => p.troops[t].tier).join(' / ') },
       { k: 'bonus', title: tx('Base bonus % (without heroes)'), done: nb === 12, free: true, sum: nb ? tx('{n} of {tot} filled in', { n: nb, tot: 12 }) : tx('Optional: empty uses the average of your Gen') },
       { k: 'opt', title: tx('State and alliance'), opt: true, sum: [S.session.state, S.session.alliance].filter(Boolean).join(' · ') || '—' },
     ];
@@ -3121,8 +3111,7 @@ const PAYOFF = 'Your best formation in seconds';
         <div class="rolegrid">${ROLES.map(([k, l]) => `<button class="pill ${p.roles.indexOf(k) >= 0 ? 'on' : ''}" aria-pressed="${p.roles.indexOf(k) >= 0}" data-act="role" data-v="${k}">${tx(l)}</button>`).join('')}</div>
         `,
       troops: () => `${TYPES.map((t) => `<div class="trow">${ticon(t)}
-        ${sel(`troops.${t}.tier`, tiers.map((x) => [x, x]), p.troops[t].tier)}${inp(`troops.${t}.count`, p.troops[t].count, `inputmode="numeric" placeholder="${tx('count')}" aria-label="${TYPE_NAME[t]} ${tx('count')}"`)}</div>`).join('')}
-        <div class="marchrow"><label class="rs-lab" for="f-march">${tx('March capacity (optional)')}</label>${inp('march', p.march, `id="f-march" inputmode="numeric" placeholder="${tx('e.g. {n}', { n: 150000 })}"`)}${infoBtn('march', tx('March capacity (optional)'), tx('Copy the total you see in the game when you send a march without buffs: your permanent bonuses are already included. Next to the ratio you will see how many troops of each type to send.'))}</div>`,
+        ${sel(`troops.${t}.tier`, tiers.map((x) => [x, x]), p.troops[t].tier)}${inp(`troops.${t}.count`, p.troops[t].count, `inputmode="numeric" placeholder="${tx('count')}" aria-label="${TYPE_NAME[t]} ${tx('count')}"`)}</div>`).join('')}`,
       bonus: () => `<div class="bgrid rs-hint"><div></div><div>${tx('Attack')}</div><div>${tx('Defense')}</div><div>${tx('Lethality')}</div><div>${tx('Health')}</div></div>
         ${TYPES.map((t) => `<div class="bgrid"><div class="rs-lab" style="color:var(--${t})">${TYPE_NAME[t]}</div>${['atk', 'def', 'leth', 'hp'].map((k) => `<input class="in mini" data-bind="bonus.${t}.${k}" value="${esc(p.bonus[t][k])}" inputmode="decimal" aria-label="${TYPE_NAME[t]} ${k}">`).join('')}</div>`).join('')}
         <div class="lab-i"><span class="rs-hint">${tx('Optional: empty uses the average of your Gen')}</span>${infoBtn('bonus', tx('Base bonus % (without heroes)'), leadRole() ? tx('Filled for you by "Save and use" on one of your reports: it removes heroes, hero gear, special weapons and gem bonuses. Do not copy the report numbers here, they already include your heroes. Exception: a report of a battle without heroes and without buffs gives exactly these values. Empty = average for your Gen.') : tx('Optional. Leave empty and the calculator uses the average of your Gen.'))}</div>`,
@@ -3482,27 +3471,15 @@ ${S.fmode === 'meta' ? metaBar(gen) : ''}
     const now = unitNames(best.units);
     return names.map((n, i) => (n !== now[i] ? tx('{a} instead of {b}', { a: esc(n), b: esc(now[i]) }) : '')).filter(Boolean).join(', ') || tx('Same heroes, different ratio');
   }
-  function heroTiles(units, troops, gear) {
+  function heroTiles(units, gear) {
     return `<div class="grid3">${TYPES.map((t) => {
       const u = units[t];
       const g = u && u.h && gear ? gear(t) : '';
-      return `<div class="ht">${g ? `<i class="gbadge ${g}" aria-label="${tx('Gear {k}', { k: g })}">${g}</i>` : ''}${u && u.h ? face(u.h.n, 'big') : ticon(t)}<b>${u && u.h ? esc(u.h.n) : '—'}</b><span>${u && u.h ? lvlLine(u) : '&nbsp;'}</span>${troops ? `<strong style="color:var(--${t})" aria-label="${TYPE_NAME[t]} ${fmtN(troops[t])}">${fmtN(troops[t])}</strong>` : ''}</div>`;
+      return `<div class="ht">${g ? `<i class="gbadge ${g}" aria-label="${tx('Gear {k}', { k: g })}">${g}</i>` : ''}${u && u.h ? face(u.h.n, 'big') : ticon(t)}<b>${u && u.h ? esc(u.h.n) : '—'}</b><span>${u && u.h ? lvlLine(u) : '&nbsp;'}</span></div>`;
     }).join('')}</div>`;
   }
   function ratioLine(r) {
     return `<div class="rline"><div class="bar" role="img" aria-label="${TYPES.map((t) => TYPE_NAME[t] + ' ' + r[t] + '%').join(', ')}">${TYPES.map((t) => `<i style="width:${r[t]}%;background:var(--${t})"></i>`).join('')}</div><div class="rnum">${WOS.ratioText(r)}</div></div>`;
-  }
-  // total troops of one march, as typed in the profile: "147.580" and "147,580" are the same number
-  function marchTotal() { const n = parseInt(String(S.profile.march == null ? '' : S.profile.march).replace(/\D/g, ''), 10); return n >= 1000 ? n : 0; }
-  // the ratio as troops to send; the largest share takes the rounding, so the three numbers always add up to the total
-  function marchTroops(r) {
-    const n = marchTotal();
-    if (!n || S.fmode === 'meta') return '';
-    const q = {};
-    TYPES.forEach((t) => { q[t] = Math.round(n * r[t] / 100); });
-    const top = TYPES.reduce((x, t) => (r[t] > r[x] ? t : x), 'inf');
-    q[top] += n - q.inf - q.lan - q.mar;
-    return `<div class="mt"><div class="rs-hint">${tx('Troops to send with a march of {n}', { n: fmtN(n) })}</div><div class="grid3">${TYPES.map((t) => `<div><span>${TYPE_NAME[t]}</span><b style="color:var(--${t})">${fmtN(q[t])}</b></div>`).join('')}</div></div>`;
   }
   function joinerTiles(list) {
     return `<div class="jrow">${countList(list).map((x) => `<div>${face(x.n)}<span>${esc(x.n)}${x.c > 1 ? ' ×' + x.c : ''}</span></div>`).join('')}</div>`;
@@ -3519,13 +3496,12 @@ ${S.fmode === 'meta' ? metaBar(gen) : ''}
     const verdict = res.enemyGiven && !alt ? (out.win ? `<span class="trust" style="color:var(--ok)">${tx('Likely win · {p}% left', { p: Math.round(out.remA * 100) })}</span>` : `<span class="trust" style="color:var(--bad)">${tx('Likely loss')}</span>`) : '';
     const role = tx(kind === 'rally' ? (mode === 'attack' ? 'Rally leader' : 'Garrison stats provider') : 'Your march');
     S.chatText = chatText(v, kind, mode);
-    const m = cityDefense() ? null : marchOf(v.ratio);
     const js = v.joiners ? v.joiners.chosen : [];
     const alts = (v.joiners && v.joiners.alts) || [];
     const why = `<b>${role}</b> · ${trustLabel(kind).replace(/^<div/, '<span').replace(/<\/div>$/, '</span>')}<br><br>${whyBattle(res, mode)}${res.ratio2 ? `<br><br>${tx('Same heroes, also good:')} ${WOS.ratioText(res.ratio2)}.` : ''}${js.length ? `<br><br>${skillLines(countList(js).map((x) => x.n))}` : ''}`;
     const enemy = S.enemy[key].heroes.some((h) => h.n) || res.enemyGiven;
     return `<section class="card battle"><div class="card-head"><div class="ftitle">${title}</div><div style="text-align:right">${alt ? `<span class="fgap">${gap}</span>` : verdict || trustLabel(kind)}</div></div>
-      ${heroTiles(v.units, m && m.q)}${ratioLine(v.ratio)}${marchNote(m)}
+      ${heroTiles(v.units)}${ratioLine(v.ratio)}
       ${js.length ? `<div class="rs-lab">${tx('Ask for these 4 joiners')}</div>${joinerTiles(js)}` : ''}
       ${alt ? `<div class="cap2">${altBlock(alt, res)}</div>` : alts.length ? `<div class="cap2"><b>${tx('If missing:')}</b> ${alts.map(esc).join(', ')}</div>` : ''}
       <div class="acts">${meta ? '' : `<button type="button" class="btn" data-act="copy-chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></svg>${tx('Copy for chat')}</button>`}${res.alt ? `<button type="button" class="linebtn" data-act="alt-toggle" aria-pressed="${!!alt}">${alt ? '‹ ' + tx('Best') : `${tx('Second choice')} <span class="fgap">${gap}</span>`}</button>` : ''}</div>
