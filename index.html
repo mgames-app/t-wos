@@ -12,16 +12,16 @@
 <meta property="og:title" content="WOS TOP">
 <meta property="og:description" content="Your best formation in seconds">
 <meta property="og:url" content="https://mgames-app.github.io/t-wos/">
-<meta property="og:image" content="https://mgames-app.github.io/t-wos/img/app/cover.jpg">
+<meta property="og:image" content="https://mgames-app.github.io/t-wos/img/app/cover-2.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="WOS TOP: your best formation in seconds">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="64x64" href="img/app/favicon-64.png">
+<link rel="icon" type="image/png" sizes="64x64" href="img/app/favicon-64-2.png">
 <!-- raise ?v= whenever the manifest or the icons change, and never delete an icon file: phones reuse the old manifest for a while,
      and if its icons are gone Chrome says the app cannot be installed -->
-<link rel="manifest" href="manifest.webmanifest?v=2.7">
+<link rel="manifest" href="manifest.webmanifest?v=3.4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0A1020">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2696,7 +2696,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.3';
+const APP_VERSION = 'v3.4';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
@@ -3285,7 +3285,7 @@ const PAYOFF = 'Your best formation in seconds';
 
   function header() {
     const sub = S.session ? `${esc(S.session.user)}${S.session.state ? ' · ' + tx('State') + ' ' + esc(S.session.state) : ''}${S.session.alliance ? ' [' + esc(S.session.alliance) + ']' : ''}` : tx('unofficial fan tool');
-    return `<header class="top"><div class="brand"><img class="logo-sm" src="img/app/logo-small.webp" width="36" height="36" alt=""><div style="min-width:0"><div class="brand-name">WOS <span>TOP</span> <small class="ver">${APP_VERSION}</small></div><div class="brand-sub">${sub}</div></div></div>
+    return `<header class="top"><div class="brand"><img class="logo-sm" src="img/app/logo-small-2.webp" width="36" height="36" alt=""><div style="min-width:0"><div class="brand-name">WOS <span>TOP</span> <small class="ver">${APP_VERSION}</small></div><div class="brand-sub">${sub}</div></div></div>
       <div class="row"><select class="chip lang-sel" data-lang aria-label="Language">${LANGS.map(([k, l]) => `<option value="${k}"${LANG === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${S.session ? `<button class="chip chip-btn icon-btn" data-act="logout" title="${tx('Log out')}" aria-label="${tx('Log out')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>` : ''}</div>${updateRow()}</header>`;
   }
   // Role column may hold R5, Super or both ("R5, Super")
@@ -3316,7 +3316,7 @@ const PAYOFF = 'Your best formation in seconds';
     }
     return `${header()}<main class="login">
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:10px">
-        <img class="loglogo" src="img/app/logo.webp" width="112" height="112" alt="">
+        <img class="loglogo" src="img/app/logo-2.webp" width="112" height="112" alt="">
         <div class="h-font" style="font-size:44px;line-height:1;letter-spacing:.04em">WOS <span style="color:var(--ember)">TOP</span></div>
         <div style="font-size:16px;font-weight:600">${PAYOFF}</div>
       </div>
