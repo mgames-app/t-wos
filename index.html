@@ -1829,8 +1829,10 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       ['atk', 'def', 'leth', 'hp'].forEach((k) => {
         const v = reportBonus[t] && reportBonus[t][k];
         if (v === '' || v == null) return;
-        const g = num(gem && gem[k], 0);
-        let base = (num(v, 0) - g) / (1 + g / 100) - special[k];
+        // the widget squad skill multiplies the whole pool, like a gem buff: a rally report with +15% Rally Troops'
+        // Attack (31/12) gives the right base only this way, for all three troop types
+        const g = num(gem && gem[k], 0) + special[k];
+        let base = (num(v, 0) - g) / (1 + g / 100);
         if (u) {
           const sf = starFactor(u.st, u.sp);
           if (k === 'atk') base -= HERO_W * (u.h.ea || 0) * sf;
@@ -2836,7 +2838,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.8';
+const APP_VERSION = 'v3.9';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
