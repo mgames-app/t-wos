@@ -1629,8 +1629,8 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
       own.push(b);
     }));
     if (pool && !opts.joiners && !opts.grid && table.length) {
-      ownRows(table);
-      for (let g = Math.min(gen, 13) - 2; g > 0 && !own.length; g--) ownRows(TONTON.filter((r) => r.mode === mode && r.g === g)); // heroes of older generations only
+      // every row up to this Gen: with heroes still growing, an older formation is often the strongest one the player can field
+      ownRows(TONTON.filter((r) => r.mode === mode && r.g <= gen).sort((x, y) => y.g - x.g));
     }
     own.sort((a, b) => b.sc - a.sc);
     if (own.length && own[0].sc > run(best.x.units, best.r, jl).score + 1e-9) {
@@ -2939,7 +2939,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.12';
+const APP_VERSION = 'v3.13';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
