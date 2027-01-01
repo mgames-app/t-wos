@@ -585,8 +585,9 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 
   // Skill level a hero can have: rule "skill level <= stars + 1"; user agreed 4★+ counts as max.
   function skillLevel(st) { return st >= 4 ? 5 : Math.max(1, Math.min(5, (st || 0) + 1)); }
-  // Expedition skill slot k (1..3) unlocks at (k-1) stars; talents (slot 4) always on.
-  function slotUnlocked(slot, st) { return slot >= 4 || (st || 0) >= slot - 1; }
+  // Expedition skill slot k (1..3) unlocks at (k-1) stars. Talents (slot 4, Jeronimo and Natalia) work for
+  // whoever owns the hero, deployed or not, and are already inside a report's Stat Bonuses: as captain they add nothing
+  function slotUnlocked(slot, st) { return slot < 4 && (st || 0) >= slot - 1; }
 
   function swSkillValue(lv) { return lv >= 2 ? 2.5 * Math.floor(lv / 2) + 2.5 : 0; }
 
@@ -2950,7 +2951,7 @@ main.ob { gap: 8px; padding: 10px 14px 12px; } .obt { font-size: 24px; } .obfoot
 </script>
 <script>
 /* WOS TOP — app UI (EN). Vanilla JS, no build step needed at runtime. */
-const APP_VERSION = 'v3.14';
+const APP_VERSION = 'v3.15';
 const PAYOFF = 'Your best formation in seconds';
 (function () {
   'use strict';
